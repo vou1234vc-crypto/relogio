@@ -167,15 +167,15 @@
         </div>
       </div>
 
-      <!-- Coluna do Clima Atual -->
+      <!-- Coluna do Clima Atual (Centralizada) -->
       <div class="lg:col-span-5 bg-zinc-950/90 border border-zinc-900 rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <div id="current-weather-icon" class="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center text-sky-400">
+        <div class="flex items-center justify-center gap-4">
+          <div class="flex items-center justify-center gap-4">
+            <div id="current-weather-icon" class="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 flex items-center justify-center text-sky-400">
               <!-- SVG dinâmico inserido via JS -->
             </div>
-            <div>
-              <div class="flex items-start">
+            <div class="text-center sm:text-left">
+              <div class="flex items-start justify-center sm:justify-start">
                 <span id="current-temp" class="font-clock text-5xl sm:text-6xl font-light text-white">--</span>
                 <span class="text-2xl sm:text-3xl font-light text-zinc-400 mt-1">°C</span>
               </div>
