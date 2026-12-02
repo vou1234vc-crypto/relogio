@@ -104,9 +104,9 @@
 
       <!-- Barra de Ferramentas Direita -->
       <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- Indicador Tela Ativa (Wake Lock) sempre visível no celular -->
-        <button id="btn-wakelock" title="Manter tela sempre acesa" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-emerald-500/30 text-[11px] sm:text-xs font-medium text-emerald-400 active:scale-95 transition">
-          <span id="wakelock-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <!-- Indicador Tela Ativa (Wake Lock + Reforço Android) -->
+        <button id="btn-wakelock" title="Alternar manter tela sempre acesa" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-emerald-500/30 text-[11px] sm:text-xs font-medium text-emerald-400 active:scale-95 transition">
+          <span id="wakelock-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span id="wakelock-label">Tela Ativa</span>
         </button>
 
@@ -439,9 +439,11 @@
         soundType: 'chime',
         alarmDurationMinutes: 2,
         volume: 0.8,
-        updateIntervalMinutes: 15
+        updateIntervalMinutes: 15,
+        keepAwake: true
       }, JSON.parse(localStorage.getItem('amoled_settings')) || {}),
       wakeLock: null,
+      fallbackVideo: null,
       ringingAlarmId: null,
       lastTriggeredMinute: null,
       audioCtx: null,
@@ -565,43 +567,118 @@
     }
 
     // ============================================================================
-    // 2. WAKE LOCK API (MANTER TELA ACESA) & TELA CHEIA
+    // 2. WAKE LOCK API + REFORÇO DE VÍDEO INVISÍVEL (GALAXY J6 / ANDROID)
     // ============================================================================
-    async function requestWakeLock(notifyUser = false) {
+    function setWakeLockUI(status) {
       const dot = document.getElementById('wakelock-dot');
       const label = document.getElementById('wakelock-label');
       const btn = document.getElementById('btn-wakelock');
 
-      if (!('wakeLock' in navigator)) {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        btn.classList.remove('text-emerald-400', 'text-zinc-400', 'border-emerald-500/30');
-        btn.classList.add('text-amber-400', 'border-amber-500/30');
-        label.textContent = 'Sem Suporte';
-        if (notifyUser) showToast('Este navegador não suporta bloqueio de tela.');
-        return;
-      }
-
-      try {
-        STATE.wakeLock = await navigator.wakeLock.request('screen');
+      if (status === 'active') {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        btn.classList.remove('text-amber-400', 'text-zinc-400', 'border-amber-500/30', 'border-zinc-900');
-        btn.classList.add('text-emerald-400', 'border-emerald-500/30');
+        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-emerald-500/30 text-[11px] sm:text-xs font-medium text-emerald-400 active:scale-95 transition';
         label.textContent = 'Tela Ativa';
-        if (notifyUser) showToast('Tela Ativa ligada: o visor permanecerá aceso.');
-
-        STATE.wakeLock.addEventListener('release', () => {
-          dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
-          btn.classList.remove('text-emerald-400', 'border-emerald-500/30');
-          btn.classList.add('text-zinc-400', 'border-zinc-900');
-          label.textContent = 'Tela Inativa';
-        });
-      } catch (err) {
+      } else if (status === 'pending') {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        btn.classList.remove('text-emerald-400', 'text-zinc-400', 'border-emerald-500/30');
-        btn.classList.add('text-amber-400', 'border-amber-500/30');
+        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-amber-500/30 text-[11px] sm:text-xs font-medium text-amber-400 active:scale-95 transition';
         label.textContent = 'Toque p/ Ativar';
-        if (notifyUser) showToast('Não foi possível ativar. Verifique a bateria do aparelho.');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-zinc-900 text-[11px] sm:text-xs font-medium text-zinc-400 active:scale-95 transition';
+        label.textContent = 'Tela Normal';
       }
+    }
+
+    async function startVideoWakeLockFallback() {
+      try {
+        if (!STATE.fallbackVideo) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 2;
+          canvas.height = 2;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, 2, 2);
+
+          const video = document.createElement('video');
+          video.muted = true;
+          video.loop = true;
+          video.playsInline = true;
+          video.setAttribute('muted', '');
+          video.setAttribute('playsinline', '');
+          video.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;left:0;z-index:-1;';
+          document.body.appendChild(video);
+
+          if (canvas.captureStream) {
+            video.srcObject = canvas.captureStream(1);
+          }
+          STATE.fallbackVideo = video;
+        }
+
+        if (STATE.fallbackVideo && STATE.fallbackVideo.srcObject) {
+          await STATE.fallbackVideo.play();
+          return true;
+        }
+      } catch (_) {
+        return false;
+      }
+      return false;
+    }
+
+    function stopVideoWakeLockFallback() {
+      if (STATE.fallbackVideo) {
+        try {
+          STATE.fallbackVideo.pause();
+        } catch (_) {}
+      }
+    }
+
+    async function enableWakeLock(notifyUser = false) {
+      STATE.settings.keepAwake = true;
+      saveSettings();
+
+      let nativeOk = false;
+      if ('wakeLock' in navigator) {
+        try {
+          if (!STATE.wakeLock) {
+            STATE.wakeLock = await navigator.wakeLock.request('screen');
+            STATE.wakeLock.addEventListener('release', () => {
+              STATE.wakeLock = null;
+              if (!STATE.settings.keepAwake) {
+                setWakeLockUI('off');
+              }
+            });
+          }
+          nativeOk = true;
+        } catch (_) {
+          nativeOk = false;
+        }
+      }
+
+      // Ativa também o fluxo de vídeo preto invisível para impedir bloqueio no Android 9/10
+      const videoOk = await startVideoWakeLockFallback();
+
+      if (nativeOk || videoOk) {
+        setWakeLockUI('active');
+        if (notifyUser) showToast('Tela Ativa ligada: o visor permanecerá aceso.');
+      } else {
+        setWakeLockUI('pending');
+        if (notifyUser) showToast('Toque na tela para liberar o bloqueio de descanso.');
+      }
+    }
+
+    async function disableWakeLock(notifyUser = false) {
+      STATE.settings.keepAwake = false;
+      saveSettings();
+
+      stopVideoWakeLockFallback();
+      if (STATE.wakeLock) {
+        try {
+          await STATE.wakeLock.release();
+        } catch (_) {}
+        STATE.wakeLock = null;
+      }
+      setWakeLockUI('off');
+      if (notifyUser) showToast('Tela Ativa desligada: o visor apagará no tempo normal.');
     }
 
     function toggleFullscreen() {
@@ -769,7 +846,6 @@
         () => {
           showToast('Permissão de GPS negada. Escolha sua cidade na lista.');
           if (!STATE.location) {
-            // Fallback padrão caso não haja permissão nem cidade salva
             fetchWeatherForCoords(-29.1678, -51.1794, 'Caxias do Sul');
           }
           openModal('modal-location');
@@ -840,7 +916,6 @@
         const vol = parseFloat(STATE.settings.volume) || 0.8;
 
         if (STATE.settings.soundType === 'digital') {
-          // Bipe digital clássico (4 pulsos curtos)
           for (let i = 0; i < 4; i++) {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
@@ -857,8 +932,7 @@
             osc.stop(now + i * 0.16 + 0.12);
           }
         } else {
-          // Melodia suave harmônica (acorde arpejado ascendente)
-          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+          const notes = [523.25, 659.25, 783.99, 1046.50];
           notes.forEach((freq, idx) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
@@ -897,7 +971,6 @@
       const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const currentDay = now.getDay();
 
-      // Evita disparar duas vezes no mesmo minuto
       if (STATE.lastTriggeredMinute === currentHHMM) return;
 
       const matchingAlarm = STATE.alarms.find((alarm) => {
@@ -924,7 +997,6 @@
 
       startAlarmSoundLoop();
 
-      // Configura parada automática conforme a duração escolhida
       clearTimeout(STATE.alarmAutoStopTimer);
       clearInterval(STATE.alarmCountdownInterval);
       const autoStopEl = document.getElementById('ringing-auto-stop');
@@ -954,7 +1026,6 @@
         autoStopEl.textContent = 'Toque contínuo até desligar';
       }
 
-      // Se for alarme único (sem dias repetidos), desativa após tocar
       if (alarm.days.length === 0) {
         alarm.enabled = false;
         saveAlarms();
@@ -1029,7 +1100,6 @@
         list.appendChild(item);
       });
 
-      // Eventos de alternar e excluir
       list.querySelectorAll('[data-toggle-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
           ensureAudioContext();
@@ -1065,7 +1135,6 @@
         return;
       }
 
-      // Encontra o próximo horário cronológico a partir de agora
       const now = new Date();
       const nowStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const upcoming = activeAlarms.find(a => a.time > nowStr) || activeAlarms[0];
@@ -1104,13 +1173,25 @@
       renderAlarms();
       updateNextAlarmIndicators();
 
-      // 3. Solicita Wake Lock para manter a tela acesa
-      requestWakeLock();
+      // 3. Inicia Wake Lock se estiver ativado e reativa ao primeiro toque na tela
+      if (STATE.settings.keepAwake !== false) {
+        enableWakeLock(false);
+      } else {
+        setWakeLockUI('off');
+      }
+
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          requestWakeLock();
+        if (document.visibilityState === 'visible' && STATE.settings.keepAwake) {
+          enableWakeLock(false);
         }
       });
+
+      // Qualquer toque inicial na página garante o desbloqueio do fluxo de vídeo no Android
+      document.body.addEventListener('pointerdown', () => {
+        if (STATE.settings.keepAwake && STATE.fallbackVideo && STATE.fallbackVideo.paused) {
+          enableWakeLock(false);
+        }
+      }, { passive: true });
 
       // 4. Carrega clima da localização salva ou detecta via GPS
       if (STATE.location && STATE.location.lat && STATE.location.lon) {
@@ -1133,7 +1214,11 @@
       document.getElementById('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
       document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
       document.getElementById('btn-wakelock').addEventListener('click', () => {
-        requestWakeLock(true);
+        if (STATE.settings.keepAwake) {
+          disableWakeLock(true);
+        } else {
+          enableWakeLock(true);
+        }
       });
       document.getElementById('btn-refresh-weather').addEventListener('click', () => {
         if (STATE.location) {
@@ -1193,7 +1278,6 @@
           enabled: true
         });
 
-        // Limpa formulário
         document.getElementById('alarm-label-input').value = '';
         STATE.selectedNewDays = [];
         document.querySelectorAll('.day-btn').forEach((b) => {
