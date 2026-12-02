@@ -80,66 +80,15 @@
     </div>
   </div>
 
-  <!-- Contêiner principal com deslocamento periódico Anti-Burn-In -->
-  <main id="amoled-canvas" class="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between p-4 sm:p-6 md:p-8 gap-4 z-10">
+  <!-- Botão discreto no canto superior direito para abrir o Menu e Localização -->
+  <button id="btn-open-menu" title="Menu, Localização e Ajustes" class="fixed top-3 right-3 z-30 p-2.5 rounded-2xl bg-zinc-950/85 hover:bg-zinc-900 border border-zinc-900 text-zinc-400 hover:text-gray-100 backdrop-blur-sm active:scale-95 transition">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+    </svg>
+  </button>
 
-    <!-- BARRA SUPERIOR: Localização, Status WakeLock & Controles Rápidos -->
-    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-900 pb-3">
-      <!-- Botão de Localização -->
-      <button id="btn-open-location" class="flex items-center gap-2.5 text-left px-3 py-2 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-900 active:scale-95 transition">
-        <span class="text-sky-400">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/>
-            <circle cx="12" cy="11" r="2.5"/>
-          </svg>
-        </span>
-        <div>
-          <div class="flex items-center gap-1.5">
-            <span id="location-name" class="text-sm sm:text-base font-medium text-gray-100">Detectando local...</span>
-            <span class="text-xs text-zinc-500">▼</span>
-          </div>
-          <p id="weather-updated" class="text-[11px] text-zinc-500">Atualizando clima...</p>
-        </div>
-      </button>
-
-      <!-- Barra de Ferramentas Direita -->
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- Indicador Tela Ativa (Wake Lock + Reforço Android) -->
-        <button id="btn-wakelock" title="Alternar manter tela sempre acesa" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-emerald-500/30 text-[11px] sm:text-xs font-medium text-emerald-400 active:scale-95 transition">
-          <span id="wakelock-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="wakelock-label">Tela Ativa</span>
-        </button>
-
-        <!-- Atualizar Clima Manualmente -->
-        <button id="btn-refresh-weather" title="Atualizar previsão agora" class="p-2.5 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-900 text-zinc-400 hover:text-gray-200 active:scale-95 transition">
-          <svg id="refresh-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-        </button>
-
-        <!-- Despertador -->
-        <button id="btn-open-alarms" class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-amber-400 active:scale-95 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <span id="next-alarm-badge" class="text-xs sm:text-sm font-medium text-gray-200">Alarmes</span>
-        </button>
-
-        <!-- Ajustes AMOLED / Brilho -->
-        <button id="btn-open-settings" title="Brilho Noturno e Tela" class="p-2.5 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-900 text-zinc-300 hover:text-white active:scale-95 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
-          </svg>
-        </button>
-
-        <!-- Tela Cheia -->
-        <button id="btn-fullscreen" title="Alternar Tela Cheia" class="p-2.5 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-900 text-zinc-300 hover:text-white active:scale-95 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
-          </svg>
-        </button>
-      </div>
-    </header>
+  <!-- Contêiner principal com deslocamento periódico Anti-Burn-In (inicia direto no relógio) -->
+  <main id="amoled-canvas" class="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between p-4 sm:p-6 md:p-8 pt-6 sm:pt-8 gap-4 z-10">
 
     <!-- ÁREA CENTRAL: Relógio Gigante + Clima Atual (Adapta em Retrato e Paisagem) -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto py-2">
@@ -160,8 +109,17 @@
           Carregando data...
         </p>
 
+        <!-- Nome da cidade selecionada abaixo da data -->
+        <p class="mt-1 flex items-center justify-center lg:justify-start gap-1.5 text-xs sm:text-sm font-normal text-zinc-400">
+          <svg class="w-3.5 h-3.5 text-sky-400/80 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/>
+            <circle cx="12" cy="11" r="2.5"/>
+          </svg>
+          <span id="main-location-name">Detectando local...</span>
+        </p>
+
         <!-- Pill de Próximo Alarme Ativo na Tela Principal -->
-        <div id="main-alarm-pill" class="mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950 border border-zinc-900 text-xs sm:text-sm text-zinc-400 cursor-pointer hover:border-zinc-700 transition">
+        <div id="main-alarm-pill" class="mt-3.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950 border border-zinc-900 text-xs sm:text-sm text-zinc-400 cursor-pointer hover:border-zinc-700 transition">
           <span class="w-2 h-2 rounded-full bg-zinc-700" id="main-alarm-dot"></span>
           <span id="main-alarm-text">Nenhum despertador ativo</span>
         </div>
@@ -226,6 +184,82 @@
 
     </section>
   </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 0: MENU PRINCIPAL (LOCALIZAÇÃO, TELA ATIVA E AJUSTES)           -->
+  <!-- ===================================================================== -->
+  <div id="modal-menu" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-md p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-semibold text-white">Menu & Controles</h3>
+        <button data-close-modal="modal-menu" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <!-- Cartão de Localização & Atualização do Clima -->
+        <div class="bg-black border border-zinc-900 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <button id="btn-open-location" class="flex items-center gap-3 text-left flex-1 min-w-0 active:scale-98 transition">
+            <span class="text-sky-400 flex-shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/>
+                <circle cx="12" cy="11" r="2.5"/>
+              </svg>
+            </span>
+            <div class="truncate">
+              <div class="flex items-center gap-1.5">
+                <span id="location-name" class="text-sm font-medium text-gray-100 truncate">Detectando local...</span>
+                <span class="text-xs text-zinc-500">▼</span>
+              </div>
+              <p id="weather-updated" class="text-[11px] text-zinc-500 truncate">Atualizando clima...</p>
+            </div>
+          </button>
+
+          <button id="btn-refresh-weather" title="Atualizar previsão agora" class="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white active:scale-95 transition flex-shrink-0">
+            <svg id="refresh-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Despertador -->
+        <button id="btn-open-alarms" class="w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-black hover:bg-zinc-900 border border-zinc-900 text-amber-400 active:scale-98 transition">
+          <div class="flex items-center gap-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span class="text-sm font-medium text-gray-100">Despertador</span>
+          </div>
+          <span id="next-alarm-badge" class="text-xs font-medium text-amber-400">Alarmes</span>
+        </button>
+
+        <!-- Ajustes AMOLED & Frequência -->
+        <button id="btn-open-settings" class="w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-black hover:bg-zinc-900 border border-zinc-900 text-zinc-300 active:scale-98 transition">
+          <div class="flex items-center gap-3">
+            <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <span class="text-sm font-medium text-gray-100">Proteção AMOLED & Frequência</span>
+          </div>
+          <span class="text-xs text-zinc-500">→</span>
+        </button>
+
+        <!-- Linha Inferior: Tela Ativa & Tela Cheia -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-wakelock" title="Alternar manter tela sempre acesa" class="flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-zinc-950 border border-emerald-500/30 text-xs font-medium text-emerald-400 active:scale-95 transition">
+            <span id="wakelock-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="wakelock-label">Tela Ativa</span>
+          </button>
+
+          <button id="btn-fullscreen" title="Alternar Tela Cheia" class="flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-black hover:bg-zinc-900 border border-zinc-900 text-xs font-medium text-gray-200 active:scale-95 transition">
+            <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+            </svg>
+            <span>Tela Cheia</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- MODAL 1: LOCALIZAÇÃO / BUSCA DE CIDADE                                -->
@@ -735,6 +769,8 @@
         }
 
         document.getElementById('location-name').textContent = cityName;
+        const mainLocEl = document.getElementById('main-location-name');
+        if (mainLocEl) mainLocEl.textContent = cityName;
         saveLocation({ lat, lon, name: cityName });
 
         // 2. Consulta previsão completa gratuita na Open-Meteo
@@ -837,6 +873,8 @@
       }
 
       document.getElementById('location-name').textContent = 'Localizando GPS...';
+      const mainLocEl = document.getElementById('main-location-name');
+      if (mainLocEl && !STATE.location) mainLocEl.textContent = 'Localizando GPS...';
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           fetchWeatherForCoords(pos.coords.latitude, pos.coords.longitude);
@@ -1195,24 +1233,39 @@
 
       // 4. Carrega clima da localização salva ou detecta via GPS
       if (STATE.location && STATE.location.lat && STATE.location.lon) {
+        if (STATE.location.name) {
+          document.getElementById('location-name').textContent = STATE.location.name;
+          document.getElementById('main-location-name').textContent = STATE.location.name;
+        }
         fetchWeatherForCoords(STATE.location.lat, STATE.location.lon, STATE.location.name);
       } else {
         detectGPSLocation();
       }
       scheduleWeatherUpdates();
 
-      // 5. Botões da barra superior
-      document.getElementById('btn-open-location').addEventListener('click', () => openModal('modal-location'));
+      // 5. Botão de Menu Principal e submenus
+      document.getElementById('btn-open-menu').addEventListener('click', () => openModal('modal-menu'));
+      document.getElementById('btn-open-location').addEventListener('click', () => {
+        closeModal('modal-menu');
+        openModal('modal-location');
+      });
       document.getElementById('btn-open-alarms').addEventListener('click', () => {
         ensureAudioContext();
+        closeModal('modal-menu');
         openModal('modal-alarms');
       });
       document.getElementById('main-alarm-pill').addEventListener('click', () => {
         ensureAudioContext();
         openModal('modal-alarms');
       });
-      document.getElementById('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
-      document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        closeModal('modal-menu');
+        openModal('modal-settings');
+      });
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        closeModal('modal-menu');
+        toggleFullscreen();
+      });
       document.getElementById('btn-wakelock').addEventListener('click', () => {
         if (STATE.settings.keepAwake) {
           disableWakeLock(true);
