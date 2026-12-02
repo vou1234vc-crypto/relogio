@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Estação Meteorológica & Despertador AMOLED</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@200;300;400;600&display=swap" rel="stylesheet">
+  <style>
+    /* Fundo preto puro (#000000) para desligar os pixels na tela Super AMOLED do Galaxy J6 */
+    html, body {
+      background-color: #000000;
+      color: #f3f4f6;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .font-clock {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Transição suave para o deslocamento anti-burn-in */
+    #amoled-canvas {
+      transition: transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Barra de rolagem discreta para previsão horária */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animação de pulso suave para alarme tocando */
+    @keyframes alarmPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 24px rgba(239, 68, 68, 0); }
+    }
+    .alarm-ringing-ring {
+      animation: alarmPulse 1.6s infinite;
+    }
+
+    /* Estilização do slider de brilho noturno e volume */
+    input[type="range"] {
+      -webkit-appearance: none;
+      background: #1f2937;
+      height: 6px;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-black text-gray-100 min-h-screen flex flex-col justify-between relative">
+
+  <!-- Camada de escurecimento noturno (Dimmer AMOLED sem sair da tela cheia) -->
+  <div id="dimmer-overlay" class="fixed inset-0 bg-black pointer-events-none z-40 transition-opacity duration-300" style="opacity: 0;"></div>
+
+  <!-- Notificação Toast (substitui qualquer alert()) -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div id="toast-msg" class="bg-zinc-900/95 border border-zinc-700 text-gray-100 text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-2xl backdrop-blur-md">
+      Mensagem
+    </div>
+  </div>
+
+  <!-- Contêiner principal com deslocamento periódico Anti-Burn-In -->
+  <main id="amoled-canvas" class="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between p-4 sm:p-6 md:p-8 gap-4 z-10">
+
+    <!-- BARRA SUPERIOR: Localização, Status WakeLock & Controles Rápidos -->
+    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-900 pb-3">
+      <!-- Botão de Localização -->
+      <button id="btn-open-location" class="flex items-center gap-2.5 text-left px-3 py-2 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-900 active:scale-95 transition">
+        <span class="text-sky-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"/>
+            <circle cx="12" cy="11" r="2.5"/>
+          </svg>
+        </span>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span id="location-name" class="text-sm sm:text-base font-medium text-gray-100">Detectando local...</span>
+            <span class="text-xs text-zinc-500">▼</span>
+          </div>
+          <p id="weather-updated" class="text-[11px] text-zinc-500">Atualizando clima...</p>
+        </div>
+      </button>
+
+      <!-- Barra de Ferramentas Direita -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- Indicador Tela Ativa (Wake Lock) -->
+        <button id="btn-wakelock" title="Manter tela sempre acesa" class="flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-zinc-950 border border-zinc-900 text-xs font-medium text-emerald-400 active:scale-95 transition">
+          <span id="wakelock-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="hidden sm:inline" id="wakelock-label">Tela Ativa</span>
+        </button>
+
+        <!-- Atualizar Clima Manualmente -->
+        <button id="btn-refresh-weather" title="Atualizar previsão agora" class="p-2.5 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-900 text-zinc-400 hover:text-gray-200 active:scale-95 transition">
+          <svg id="refresh-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+
+        <!-- Despertador -->
+        <button id="btn-open-alarms" class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-amber-400 active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span id="next-alarm-badge" class="text-xs sm:text-sm font-medium text-gray-200">Alarmes</span>
+        </button>
+
+        <!-- Ajustes AMOLED / Brilho -->
+        <button id="btn-open-settings" title="Brilho Noturno e Tela" class="p-2.5 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-900 text-zinc-300 hover:text-white active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+        </button>
+
+        <!-- Tela Cheia -->
+        <button id="btn-fullscreen" title="Alternar Tela Cheia" class="p-2.5 rounded-2xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-900 text-zinc-300 hover:text-white active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ÁREA CENTRAL: Relógio Gigante + Clima Atual (Adapta em Retrato e Paisagem) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto py-2">
+      
+      <!-- Coluna do Relógio e Data -->
+      <div class="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left">
+        <div class="flex items-baseline justify-center lg:justify-start">
+          <span id="clock-time" class="font-clock font-light tracking-tight text-gray-100 leading-none select-none" style="font-size: clamp(4.5rem, 15vw, 9.2rem);">
+            00:00
+          </span>
+          <div class="flex flex-col items-start ml-2 sm:ml-3">
+            <span id="clock-ampm" class="text-sm sm:text-lg font-semibold text-sky-400 uppercase hidden">AM</span>
+            <span id="clock-seconds" class="font-clock text-xl sm:text-3xl font-light text-zinc-500">00</span>
+          </div>
+        </div>
+
+        <p id="clock-date" class="mt-2 sm:mt-3 text-lg sm:text-2xl font-light text-zinc-300 capitalize tracking-wide">
+          Carregando data...
+        </p>
+
+        <!-- Pill de Próximo Alarme Ativo na Tela Principal -->
+        <div id="main-alarm-pill" class="mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950 border border-zinc-900 text-xs sm:text-sm text-zinc-400 cursor-pointer hover:border-zinc-700 transition">
+          <span class="w-2 h-2 rounded-full bg-zinc-700" id="main-alarm-dot"></span>
+          <span id="main-alarm-text">Nenhum despertador ativo</span>
+        </div>
+      </div>
+
+      <!-- Coluna do Clima Atual -->
+      <div class="lg:col-span-5 bg-zinc-950/90 border border-zinc-900 rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="current-weather-icon" class="w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center text-sky-400">
+              <!-- SVG dinâmico inserido via JS -->
+            </div>
+            <div>
+              <div class="flex items-start">
+                <span id="current-temp" class="font-clock text-5xl sm:text-6xl font-light text-white">--</span>
+                <span class="text-2xl sm:text-3xl font-light text-zinc-400 mt-1">°C</span>
+              </div>
+              <p id="current-condition" class="text-sm sm:text-base font-medium text-sky-400 mt-0.5">Obtendo dados...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Métricas Secundárias -->
+        <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-zinc-900 text-center">
+          <div class="bg-black/60 rounded-2xl p-2.5 border border-zinc-900/80">
+            <p class="text-[11px] uppercase tracking-wider text-zinc-500">Sensação</p>
+            <p id="current-feels" class="text-sm sm:text-base font-semibold text-gray-200 mt-0.5">--°</p>
+          </div>
+          <div class="bg-black/60 rounded-2xl p-2.5 border border-zinc-900/80">
+            <p class="text-[11px] uppercase tracking-wider text-zinc-500">Umidade</p>
+            <p id="current-humidity" class="text-sm sm:text-base font-semibold text-gray-200 mt-0.5">--%</p>
+          </div>
+          <div class="bg-black/60 rounded-2xl p-2.5 border border-zinc-900/80">
+            <p class="text-[11px] uppercase tracking-wider text-zinc-500">Vento</p>
+            <p id="current-wind" class="text-sm sm:text-base font-semibold text-gray-200 mt-0.5">-- km/h</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÁREA INFERIOR: Previsão Horária e Previsão de 5 Dias -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      
+      <!-- Previsão Próximas Horas -->
+      <div class="lg:col-span-7 bg-zinc-950/90 border border-zinc-900 rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs uppercase tracking-widest text-zinc-500 font-semibold">Próximas Horas</h2>
+          <span class="text-[11px] text-zinc-600">Deslize →</span>
+        </div>
+        <div id="hourly-forecast" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
+          <div class="text-xs text-zinc-600 py-4">Carregando previsão horária...</div>
+        </div>
+      </div>
+
+      <!-- Previsão 5 Dias -->
+      <div class="lg:col-span-5 bg-zinc-950/90 border border-zinc-900 rounded-3xl p-4 sm:p-5">
+        <h2 class="text-xs uppercase tracking-widest text-zinc-500 font-semibold mb-3">Próximos 5 Dias</h2>
+        <div id="daily-forecast" class="flex flex-col gap-2">
+          <div class="text-xs text-zinc-600 py-4">Carregando previsão estendida...</div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: LOCALIZAÇÃO / BUSCA DE CIDADE                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-location" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-md p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-white">Localização do Clima</h3>
+        <button data-close-modal="modal-location" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-white">✕</button>
+      </div>
+
+      <button id="btn-use-gps" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-sky-500/15 border border-sky-500/40 text-sky-400 font-medium text-sm hover:bg-sky-500/25 active:scale-98 transition mb-4">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M2 12h2m16 0h2m-5.636-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m0-12.728l1.414 1.414m9.9 9.9l1.414 1.414M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+        </svg>
+        Usar Minha Localização Atual (GPS)
+      </button>
+
+      <div class="relative">
+        <input id="city-search-input" type="text" placeholder="Digite o nome da cidade (ex: Caxias do Sul)..." class="w-full bg-black border border-zinc-800 focus:border-sky-500 rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-600 outline-none" />
+        <button id="btn-search-city" class="absolute right-2 top-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 text-xs font-medium text-gray-200 hover:bg-zinc-700">
+          Buscar
+        </button>
+      </div>
+
+      <div id="city-search-results" class="mt-3 max-h-56 overflow-y-auto flex flex-col gap-1.5"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: DESPERTADOR / ALARMES                                        -->
+  <!-- ===================================================================== -->
+  <div id="modal-alarms" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-lg p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-amber-400 text-xl">⏰</span>
+          <h3 class="text-lg font-semibold text-white">Despertador</h3>
+        </div>
+        <button data-close-modal="modal-alarms" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-white">✕</button>
+      </div>
+
+      <!-- Formulário Novo Alarme -->
+      <div class="bg-black border border-zinc-900 rounded-2xl p-4 mb-4">
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <input id="alarm-time-input" type="time" value="07:00" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-2xl font-clock text-white outline-none focus:border-amber-400" />
+          <input id="alarm-label-input" type="text" placeholder="Etiqueta (ex: Acordar)" maxlength="28" class="flex-1 min-w-[140px] bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 outline-none focus:border-amber-400" />
+        </div>
+
+        <!-- Seleção de Dias da Semana -->
+        <div class="flex items-center justify-between gap-1 mb-3" id="alarm-days-selector">
+          <button type="button" data-day="0" class="day-btn flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-500 border border-zinc-800">Dom</button>
+          <button type="button" data-day="1" class="day-btn flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-500 border border-zinc-800">Seg</button>
+          <button type="button" data-day="2" class="day-btn flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-500 border border-zinc-800">Ter</button>
+          <button type="button" data-day="3" class="day-btn flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-500 border border-zinc-800">Qua</button>
+          <button type="button" data-day="4" class="day-btn flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-500 border border-zinc-800">Qui</button>
+          <button type="button" data-day="5" class="day-btn flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-500 border border-zinc-800">Sex</button>
+          <button type="button" data-day="6" class="day-btn flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-zinc-500 border border-zinc-800">Sáb</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-add-alarm" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-semibold text-sm active:scale-98 transition">
+            + Salvar Alarme
+          </button>
+          <button id="btn-test-sound" class="py-2.5 px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-gray-200 transition">
+            🔊 Testar Som
+          </button>
+        </div>
+      </div>
+
+      <!-- Configuração de Toque, Duração e Volume -->
+      <div class="bg-black border border-zinc-900 rounded-2xl px-4 py-3 mb-3 text-xs flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-zinc-400">Toque:</span>
+            <select id="alarm-sound-type" class="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-gray-200 outline-none">
+              <option value="chime">Melodia Suave</option>
+              <option value="digital">Bipe Digital Clássico</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-zinc-400">Duração:</span>
+            <select id="alarm-duration" class="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-gray-200 outline-none">
+              <option value="0.5">30 seg</option>
+              <option value="1">1 min</option>
+              <option value="2" selected>2 min</option>
+              <option value="5">5 min</option>
+              <option value="10">10 min</option>
+              <option value="0">Contínuo</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1 border-t border-zinc-900/80">
+          <span class="text-zinc-400">Volume:</span>
+          <input id="alarm-volume" type="range" min="0.1" max="1" step="0.1" value="0.8" class="w-full" />
+        </div>
+      </div>
+
+      <!-- Lista de Alarmes Salvos -->
+      <div id="alarms-list" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: AJUSTES DE TELA AMOLED & RELÓGIO                             -->
+  <!-- ===================================================================== -->
+  <div id="modal-settings" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-semibold text-white">Proteção AMOLED & Visor</h3>
+        <button data-close-modal="modal-settings" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <!-- Dimmer Noturno -->
+        <div class="bg-black border border-zinc-900 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-medium text-gray-200">Escurecimento Noturno (Dimmer)</span>
+            <span id="dimmer-value-label" class="text-xs font-clock text-sky-400">0%</span>
+          </div>
+          <input id="dimmer-slider" type="range" min="0" max="80" step="5" value="0" class="w-full" />
+          <p class="text-[11px] text-zinc-500 mt-2">Reduz o brilho da página à noite sem precisar sair da tela cheia.</p>
+        </div>
+
+        <!-- Anti-Burn-In (Pixel Shift) -->
+        <label class="flex items-center justify-between bg-black border border-zinc-900 rounded-2xl p-4 cursor-pointer">
+          <div>
+            <p class="text-sm font-medium text-gray-200">Proteção Anti-Burn-In</p>
+            <p class="text-[11px] text-zinc-500">Desloca suavemente o painel a cada minuto para preservar a tela Super AMOLED.</p>
+          </div>
+          <input id="toggle-burnin" type="checkbox" checked class="w-5 h-5 accent-sky-500 rounded" />
+        </label>
+
+        <!-- Formato 24h / 12h -->
+        <label class="flex items-center justify-between bg-black border border-zinc-900 rounded-2xl p-4 cursor-pointer">
+          <div>
+            <p class="text-sm font-medium text-gray-200">Formato 24 Horas</p>
+            <p class="text-[11px] text-zinc-500">Desative para exibir no formato 12h (AM/PM).</p>
+          </div>
+          <input id="toggle-24h" type="checkbox" checked class="w-5 h-5 accent-sky-500 rounded" />
+        </label>
+
+        <!-- Mostrar Segundos -->
+        <label class="flex items-center justify-between bg-black border border-zinc-900 rounded-2xl p-4 cursor-pointer">
+          <div>
+            <p class="text-sm font-medium text-gray-200">Exibir Segundos</p>
+            <p class="text-[11px] text-zinc-500">Ocultar segundos economiza ainda mais ciclos na tela.</p>
+          </div>
+          <input id="toggle-seconds" type="checkbox" checked class="w-5 h-5 accent-sky-500 rounded" />
+        </label>
+
+        <!-- Frequência de Atualização do Clima -->
+        <div class="bg-black border border-zinc-900 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-medium text-gray-200">Atualização do Clima</p>
+            <p class="text-[11px] text-zinc-500">Intervalo automático de busca na Open-Meteo.</p>
+          </div>
+          <select id="select-update-interval" class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-medium text-gray-200 outline-none focus:border-sky-500">
+            <option value="5">5 min</option>
+            <option value="10">10 min</option>
+            <option value="15" selected>15 min</option>
+            <option value="30">30 min</option>
+            <option value="60">1 hora</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- OVERLAY DE ALARME TOCANDO EM TELA CHEIA                               -->
+  <!-- ===================================================================== -->
+  <div id="alarm-ringing-overlay" class="fixed inset-0 bg-black z-50 hidden flex-col items-center justify-center p-6 text-center">
+    <div class="w-24 h-24 rounded-full bg-red-500/20 border-2 border-red-500 flex items-center justify-center mb-6 alarm-ringing-ring">
+      <span class="text-5xl">⏰</span>
+    </div>
+    <p class="text-sm uppercase tracking-widest text-red-400 font-semibold mb-2">Despertador</p>
+    <h2 id="ringing-time" class="font-clock text-6xl sm:text-8xl font-light text-white mb-2">07:00</h2>
+    <p id="ringing-label" class="text-xl text-zinc-300 mb-2">Alarme</p>
+    <p id="ringing-auto-stop" class="text-xs text-zinc-500 mb-8"></p>
+
+    <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md">
+      <button id="btn-snooze-alarm" class="flex-1 py-4 px-6 rounded-3xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-lg font-semibold text-amber-400 active:scale-95 transition">
+        Soneca (5 min)
+      </button>
+      <button id="btn-dismiss-alarm" class="flex-1 py-4 px-6 rounded-3xl bg-red-600 hover:bg-red-500 text-lg font-semibold text-white active:scale-95 transition">
+        Desligar
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ESTAÇÃO METEOROLÓGICA & DESPERTADOR AMOLED (GALAXY J6 EDITION)
+     * Arquitetura em arquivo único com Open-Meteo API, Wake Lock API & Web Audio.
+     * ============================================================================
+     */
+
+    // Estado persistente da aplicação
+    const STATE = {
+      location: JSON.parse(localStorage.getItem('amoled_location')) || null,
+      alarms: JSON.parse(localStorage.getItem('amoled_alarms')) || [],
+      settings: Object.assign({
+        dimmer: 0,
+        burnIn: true,
+        is24h: true,
+        showSeconds: true,
+        soundType: 'chime',
+        alarmDurationMinutes: 2,
+        volume: 0.8,
+        updateIntervalMinutes: 15
+      }, JSON.parse(localStorage.getItem('amoled_settings')) || {}),
+      wakeLock: null,
+      ringingAlarmId: null,
+      lastTriggeredMinute: null,
+      audioCtx: null,
+      alarmInterval: null,
+      alarmAutoStopTimer: null,
+      alarmCountdownInterval: null,
+      weatherTimer: null,
+      selectedNewDays: []
+    };
+
+    const DAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+    // ============================================================================
+    // UTILITÁRIOS DE UI (TOASTS, MODAIS E PERSISTÊNCIA)
+    // ============================================================================
+    let toastTimeout = null;
+    function showToast(message) {
+      const box = document.getElementById('toast-box');
+      const msg = document.getElementById('toast-msg');
+      msg.textContent = message;
+      box.classList.remove('opacity-0', '-translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', '-translate-y-2');
+      }, 3200);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function saveSettings() {
+      localStorage.setItem('amoled_settings', JSON.stringify(STATE.settings));
+    }
+
+    function saveAlarms() {
+      localStorage.setItem('amoled_alarms', JSON.stringify(STATE.alarms));
+      renderAlarms();
+      updateNextAlarmIndicators();
+    }
+
+    function saveLocation(loc) {
+      STATE.location = loc;
+      localStorage.setItem('amoled_location', JSON.stringify(loc));
+    }
+
+    // ============================================================================
+    // 1. RELÓGIO DIGITAL, DATA E PROTEÇÃO ANTI-BURN-IN
+    // ============================================================================
+    let lastMinuteChecked = -1;
+
+    function updateClock() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+
+      const ampmEl = document.getElementById('clock-ampm');
+      if (!STATE.settings.is24h) {
+        const suffix = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        ampmEl.textContent = suffix;
+        ampmEl.classList.remove('hidden');
+      } else {
+        ampmEl.classList.add('hidden');
+      }
+
+      const hStr = String(hours).padStart(2, '0');
+      const mStr = String(minutes).padStart(2, '0');
+      const sStr = String(seconds).padStart(2, '0');
+
+      document.getElementById('clock-time').textContent = `${hStr}:${mStr}`;
+
+      const secEl = document.getElementById('clock-seconds');
+      if (STATE.settings.showSeconds) {
+        secEl.textContent = sStr;
+        secEl.classList.remove('hidden');
+      } else {
+        secEl.classList.add('hidden');
+      }
+
+      // Data formatada em Português
+      const dateStr = now.toLocaleDateString('pt-BR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      });
+      document.getElementById('clock-date').textContent = dateStr;
+
+      // A cada mudança de minuto: verifica alarmes e desloca pixels (anti-burn-in)
+      if (minutes !== lastMinuteChecked) {
+        lastMinuteChecked = minutes;
+        applyBurnInShift();
+        checkAlarms(now);
+      }
+    }
+
+    function applyBurnInShift() {
+      const canvas = document.getElementById('amoled-canvas');
+      if (!STATE.settings.burnIn) {
+        canvas.style.transform = 'translate(0px, 0px)';
+        return;
+      }
+      // Deslocamento sutil entre -6px e +6px nos eixos X e Y
+      const offsetX = Math.floor(Math.random() * 13) - 6;
+      const offsetY = Math.floor(Math.random() * 13) - 6;
+      canvas.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+    }
+
+    // ============================================================================
+    // 2. WAKE LOCK API (MANTER TELA ACESA) & TELA CHEIA
+    // ============================================================================
+    async function requestWakeLock() {
+      const dot = document.getElementById('wakelock-dot');
+      const label = document.getElementById('wakelock-label');
+      const btn = document.getElementById('btn-wakelock');
+
+      if (!('wakeLock' in navigator)) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        btn.classList.remove('text-emerald-400');
+        btn.classList.add('text-amber-400');
+        label.textContent = 'Modo Navegador';
+        return;
+      }
+
+      try {
+        STATE.wakeLock = await navigator.wakeLock.request('screen');
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        btn.classList.remove('text-amber-400');
+        btn.classList.add('text-emerald-400');
+        label.textContent = 'Tela Ativa';
+
+        STATE.wakeLock.addEventListener('release', () => {
+          dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+          label.textContent = 'Inativo';
+        });
+      } catch (err) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'Toque p/ Ativar';
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {
+          showToast('Use "Adicionar à tela inicial" para tela cheia nativa.');
+        });
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // ============================================================================
+    // 3. METEOROLOGIA (OPEN-METEO API + GEOLOCALIZAÇÃO / BUSCA DE CIDADE)
+    // ============================================================================
+    function getWeatherInfo(code, isDay = 1) {
+      // Mapeamento WMO Weather Interpretation Codes para descrição e SVG minimalista
+      const sunSvg = `<svg class="w-full h-full text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+      const moonSvg = `<svg class="w-full h-full text-indigo-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`;
+      const cloudSvg = `<svg class="w-full h-full text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>`;
+      const partlyCloudSvg = `<svg class="w-full h-full text-sky-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>`;
+      const rainSvg = `<svg class="w-full h-full text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 16.2A4.5 4.5 0 0017.5 8h-1.8A7 7 0 104 14.9M8 19v2m4-4v4m4-2v2"/></svg>`;
+      const stormSvg = `<svg class="w-full h-full text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>`;
+      const fogSvg = `<svg class="w-full h-full text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 8h16M2 12h20M5 16h14M8 20h8"/></svg>`;
+
+      if (code === 0) return { text: isDay ? 'Céu limpo' : 'Noite limpa', svg: isDay ? sunSvg : moonSvg };
+      if (code === 1 || code === 2) return { text: 'Parcialmente nublado', svg: isDay ? partlyCloudSvg : cloudSvg };
+      if (code === 3) return { text: 'Nublado', svg: cloudSvg };
+      if (code === 45 || code === 48) return { text: 'Neblina', svg: fogSvg };
+      if ([51, 53, 55, 56, 57].includes(code)) return { text: 'Garoa leve', svg: rainSvg };
+      if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { text: 'Chuva', svg: rainSvg };
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return { text: 'Neve / Geada', svg: cloudSvg };
+      if ([95, 96, 99].includes(code)) return { text: 'Tempestade', svg: stormSvg };
+      return { text: 'Tempo estável', svg: cloudSvg };
+    }
+
+    async function fetchWeatherForCoords(lat, lon, displayName = null) {
+      const refreshIcon = document.getElementById('refresh-icon');
+      refreshIcon.classList.add('animate-spin');
+
+      try {
+        // 1. Descobre o nome da cidade via geocodificação reversa caso não tenha sido informado
+        let cityName = displayName;
+        if (!cityName) {
+          try {
+            const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=pt`);
+            if (geoRes.ok) {
+              const geoData = await geoRes.json();
+              cityName = geoData.city || geoData.locality || geoData.principalSubdivision || 'Local Atual';
+            }
+          } catch (_) {
+            cityName = 'Localização GPS';
+          }
+        }
+
+        document.getElementById('location-name').textContent = cityName;
+        saveLocation({ lat, lon, name: cityName });
+
+        // 2. Consulta previsão completa gratuita na Open-Meteo
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Falha na API Open-Meteo');
+        const data = await response.json();
+
+        // Atualiza dados atuais
+        const cur = data.current;
+        const info = getWeatherInfo(cur.weather_code, cur.is_day);
+
+        document.getElementById('current-temp').textContent = Math.round(cur.temperature_2m);
+        document.getElementById('current-condition').textContent = info.text;
+        document.getElementById('current-weather-icon').innerHTML = info.svg;
+        document.getElementById('current-feels').textContent = `${Math.round(cur.apparent_temperature)}°`;
+        document.getElementById('current-humidity').textContent = `${cur.relative_humidity_2m}%`;
+        document.getElementById('current-wind').textContent = `${Math.round(cur.wind_speed_10m)} km/h`;
+
+        // Atualiza previsão horária (próximas 18 horas)
+        const hourlyContainer = document.getElementById('hourly-forecast');
+        hourlyContainer.innerHTML = '';
+        const nowIsoHour = new Date().toISOString().slice(0, 13);
+        let startIndex = data.hourly.time.findIndex(t => t.startsWith(nowIsoHour));
+        if (startIndex < 0) startIndex = 0;
+
+        for (let i = startIndex; i < Math.min(startIndex + 18, data.hourly.time.length); i++) {
+          const timeStr = data.hourly.time[i].slice(11, 16);
+          const tempVal = Math.round(data.hourly.temperature_2m[i]);
+          const hInfo = getWeatherInfo(data.hourly.weather_code[i], data.hourly.is_day[i]);
+
+          const card = document.createElement('div');
+          card.className = 'flex-shrink-0 w-16 sm:w-20 bg-black/70 border border-zinc-900 rounded-2xl p-2.5 flex flex-col items-center gap-1.5 text-center';
+          card.innerHTML = `
+            <span class="text-xs font-clock text-zinc-400">${i === startIndex ? 'Agora' : timeStr}</span>
+            <div class="w-7 h-7">${hInfo.svg}</div>
+            <span class="text-sm font-semibold text-gray-100">${tempVal}°</span>
+          `;
+          hourlyContainer.appendChild(card);
+        }
+
+        // Atualiza previsão para os próximos 5 dias
+        const dailyContainer = document.getElementById('daily-forecast');
+        dailyContainer.innerHTML = '';
+
+        for (let d = 1; d <= 5 && d < data.daily.time.length; d++) {
+          const dateObj = new Date(data.daily.time[d] + 'T12:00:00');
+          const dayName = dateObj.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+          const dInfo = getWeatherInfo(data.daily.weather_code[d], 1);
+          const minT = Math.round(data.daily.temperature_2m_min[d]);
+          const maxT = Math.round(data.daily.temperature_2m_max[d]);
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-black/50 border border-zinc-900/70 rounded-xl px-3 py-1.5';
+          row.innerHTML = `
+            <span class="w-12 text-xs sm:text-sm font-medium capitalize text-gray-300">${dayName}</span>
+            <div class="flex items-center gap-2 flex-1 justify-center">
+              <div class="w-5 h-5">${dInfo.svg}</div>
+              <span class="text-xs text-zinc-400 truncate max-w-[110px] hidden sm:inline">${dInfo.text}</span>
+            </div>
+            <div class="flex items-center gap-2 font-clock text-xs sm:text-sm">
+              <span class="text-zinc-500">${minT}°</span>
+              <span class="text-zinc-700">/</span>
+              <span class="text-gray-100 font-semibold">${maxT}°</span>
+            </div>
+          `;
+          dailyContainer.appendChild(row);
+        }
+
+        // Exibe horário da atualização e horário exato da próxima sincronização
+        const nowTime = new Date();
+        const intervalMins = parseInt(STATE.settings.updateIntervalMinutes, 10) || 15;
+        const nextTime = new Date(nowTime.getTime() + intervalMins * 60 * 1000);
+        const nowFormatted = nowTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const nextFormatted = nextTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('weather-updated').textContent = `Atualizado às ${nowFormatted} • Próx: ${nextFormatted}`;
+      } catch (err) {
+        document.getElementById('weather-updated').textContent = 'Sem conexão com o clima';
+        showToast('Erro ao atualizar dados meteorológicos.');
+      } finally {
+        refreshIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function scheduleWeatherUpdates() {
+      clearInterval(STATE.weatherTimer);
+      const mins = parseInt(STATE.settings.updateIntervalMinutes, 10) || 15;
+      STATE.weatherTimer = setInterval(() => {
+        if (STATE.location) {
+          fetchWeatherForCoords(STATE.location.lat, STATE.location.lon, STATE.location.name);
+        }
+      }, mins * 60 * 1000);
+    }
+
+    function detectGPSLocation() {
+      if (!('geolocation' in navigator)) {
+        showToast('GPS indisponível. Digite sua cidade manualmente.');
+        openModal('modal-location');
+        return;
+      }
+
+      document.getElementById('location-name').textContent = 'Localizando GPS...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetchWeatherForCoords(pos.coords.latitude, pos.coords.longitude);
+          closeModal('modal-location');
+          showToast('Localização GPS atualizada!');
+        },
+        () => {
+          showToast('Permissão de GPS negada. Escolha sua cidade na lista.');
+          if (!STATE.location) {
+            // Fallback padrão caso não haja permissão nem cidade salva
+            fetchWeatherForCoords(-29.1678, -51.1794, 'Caxias do Sul');
+          }
+          openModal('modal-location');
+        },
+        { enableHighAccuracy: false, timeout: 10000 }
+      );
+    }
+
+    async function searchCities(query) {
+      const resultsBox = document.getElementById('city-search-results');
+      if (!query || query.trim().length < 2) {
+        resultsBox.innerHTML = '<p class="text-xs text-zinc-500 p-2">Digite pelo menos 2 letras.</p>';
+        return;
+      }
+
+      resultsBox.innerHTML = '<p class="text-xs text-zinc-400 p-2">Buscando cidades...</p>';
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=6&language=pt&format=json`);
+        const data = await res.json();
+
+        if (!data.results || data.results.length === 0) {
+          resultsBox.innerHTML = '<p class="text-xs text-zinc-500 p-2">Nenhuma cidade encontrada.</p>';
+          return;
+        }
+
+        resultsBox.innerHTML = '';
+        data.results.forEach((city) => {
+          const region = [city.admin1, city.country].filter(Boolean).join(', ');
+          const btn = document.createElement('button');
+          btn.className = 'w-full text-left px-3.5 py-2.5 rounded-xl bg-black hover:bg-zinc-900 border border-zinc-900 flex items-center justify-between transition';
+          btn.innerHTML = `
+            <div>
+              <p class="text-sm font-medium text-gray-100">${city.name}</p>
+              <p class="text-[11px] text-zinc-500">${region}</p>
+            </div>
+            <span class="text-xs text-sky-400">Selecionar</span>
+          `;
+          btn.addEventListener('click', () => {
+            fetchWeatherForCoords(city.latitude, city.longitude, city.name);
+            closeModal('modal-location');
+            showToast(`Clima definido para ${city.name}`);
+          });
+          resultsBox.appendChild(btn);
+        });
+      } catch (err) {
+        resultsBox.innerHTML = '<p class="text-xs text-red-400 p-2">Erro ao buscar cidade.</p>';
+      }
+    }
+
+    // ============================================================================
+    // 4. DESPERTADOR INTEGRADO & ÁUDIO SINTETIZADO (WEB AUDIO API)
+    // ============================================================================
+    function ensureAudioContext() {
+      if (!STATE.audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        STATE.audioCtx = new AudioContextClass();
+      }
+      if (STATE.audioCtx.state === 'suspended') {
+        STATE.audioCtx.resume();
+      }
+    }
+
+    function playSingleAlarmCycle() {
+      try {
+        ensureAudioContext();
+        const ctx = STATE.audioCtx;
+        const now = ctx.currentTime;
+        const vol = parseFloat(STATE.settings.volume) || 0.8;
+
+        if (STATE.settings.soundType === 'digital') {
+          // Bipe digital clássico (4 pulsos curtos)
+          for (let i = 0; i < 4; i++) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(880, now + i * 0.16);
+
+            gain.gain.setValueAtTime(0.001, now + i * 0.16);
+            gain.gain.exponentialRampToValueAtTime(vol * 0.25, now + i * 0.16 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.11);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.16);
+            osc.stop(now + i * 0.16 + 0.12);
+          }
+        } else {
+          // Melodia suave harmônica (acorde arpejado ascendente)
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+
+            gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+            gain.gain.exponentialRampToValueAtTime(vol * 0.4, now + idx * 0.18 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.55);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.18);
+            osc.stop(now + idx * 0.18 + 0.6);
+          });
+        }
+      } catch (err) {
+        // Ignora bloqueio antes de interação do usuário
+      }
+    }
+
+    function startAlarmSoundLoop() {
+      stopAlarmSoundLoop();
+      playSingleAlarmCycle();
+      STATE.alarmInterval = setInterval(playSingleAlarmCycle, 1600);
+    }
+
+    function stopAlarmSoundLoop() {
+      if (STATE.alarmInterval) {
+        clearInterval(STATE.alarmInterval);
+        STATE.alarmInterval = null;
+      }
+    }
+
+    function checkAlarms(now) {
+      const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const currentDay = now.getDay();
+
+      // Evita disparar duas vezes no mesmo minuto
+      if (STATE.lastTriggeredMinute === currentHHMM) return;
+
+      const matchingAlarm = STATE.alarms.find((alarm) => {
+        if (!alarm.enabled) return false;
+        if (alarm.time !== currentHHMM) return false;
+        if (alarm.days.length === 0) return true;
+        return alarm.days.includes(currentDay);
+      });
+
+      if (matchingAlarm) {
+        STATE.lastTriggeredMinute = currentHHMM;
+        triggerAlarm(matchingAlarm);
+      }
+    }
+
+    function triggerAlarm(alarm) {
+      STATE.ringingAlarmId = alarm.id;
+      document.getElementById('ringing-time').textContent = alarm.time;
+      document.getElementById('ringing-label').textContent = alarm.label || 'Despertador';
+
+      const overlay = document.getElementById('alarm-ringing-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      startAlarmSoundLoop();
+
+      // Configura parada automática conforme a duração escolhida
+      clearTimeout(STATE.alarmAutoStopTimer);
+      clearInterval(STATE.alarmCountdownInterval);
+      const autoStopEl = document.getElementById('ringing-auto-stop');
+      const durationMins = STATE.settings.alarmDurationMinutes !== undefined
+        ? parseFloat(STATE.settings.alarmDurationMinutes)
+        : 2;
+
+      if (durationMins > 0) {
+        let remainingSec = Math.round(durationMins * 60);
+        const updateCountdownText = () => {
+          const mins = Math.floor(remainingSec / 60);
+          const secs = String(remainingSec % 60).padStart(2, '0');
+          autoStopEl.textContent = `Silencia automaticamente em ${mins}:${secs}`;
+        };
+        updateCountdownText();
+
+        STATE.alarmCountdownInterval = setInterval(() => {
+          remainingSec = Math.max(0, remainingSec - 1);
+          updateCountdownText();
+        }, 1000);
+
+        STATE.alarmAutoStopTimer = setTimeout(() => {
+          dismissRingingAlarm();
+          showToast('Alarme silenciado automaticamente.');
+        }, durationMins * 60 * 1000);
+      } else {
+        autoStopEl.textContent = 'Toque contínuo até desligar';
+      }
+
+      // Se for alarme único (sem dias repetidos), desativa após tocar
+      if (alarm.days.length === 0) {
+        alarm.enabled = false;
+        saveAlarms();
+      }
+    }
+
+    function dismissRingingAlarm() {
+      stopAlarmSoundLoop();
+      clearTimeout(STATE.alarmAutoStopTimer);
+      clearInterval(STATE.alarmCountdownInterval);
+      STATE.alarmAutoStopTimer = null;
+      STATE.alarmCountdownInterval = null;
+      STATE.ringingAlarmId = null;
+      const overlay = document.getElementById('alarm-ringing-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function snoozeRingingAlarm() {
+      const ringingId = STATE.ringingAlarmId;
+      const original = STATE.alarms.find(a => a.id === ringingId);
+      dismissRingingAlarm();
+
+      const snoozeDate = new Date(Date.now() + 5 * 60 * 1000);
+      const snoozeTime = `${String(snoozeDate.getHours()).padStart(2, '0')}:${String(snoozeDate.getMinutes()).padStart(2, '0')}`;
+
+      STATE.alarms.push({
+        id: 'snooze_' + Date.now(),
+        time: snoozeTime,
+        label: `Soneca (${original ? original.label || 'Alarme' : 'Alarme'})`,
+        days: [],
+        enabled: true
+      });
+      saveAlarms();
+      showToast(`Soneca programada para ${snoozeTime}`);
+    }
+
+    function renderAlarms() {
+      const list = document.getElementById('alarms-list');
+      if (STATE.alarms.length === 0) {
+        list.innerHTML = '<p class="text-xs text-zinc-500 text-center py-6">Nenhum alarme cadastrado.</p>';
+        return;
+      }
+
+      list.innerHTML = '';
+      STATE.alarms.forEach((alarm) => {
+        const daysText = alarm.days.length === 0
+          ? 'Uma vez'
+          : alarm.days.length === 7
+            ? 'Todos os dias'
+            : alarm.days.map(d => DAYS_SHORT[d]).join(', ');
+
+        const item = document.createElement('div');
+        item.className = `flex items-center justify-between p-3.5 rounded-2xl border ${alarm.enabled ? 'bg-zinc-900/80 border-zinc-800' : 'bg-black border-zinc-900 opacity-60'}`;
+        item.innerHTML = `
+          <div>
+            <div class="flex items-baseline gap-2">
+              <span class="font-clock text-2xl font-light text-white">${alarm.time}</span>
+              <span class="text-xs font-medium text-amber-400">${alarm.label || ''}</span>
+            </div>
+            <p class="text-[11px] text-zinc-400 mt-0.5">${daysText}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button data-toggle-id="${alarm.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${alarm.enabled ? 'bg-amber-500 text-black' : 'bg-zinc-800 text-zinc-400'}">
+              ${alarm.enabled ? 'Ativo' : 'Off'}
+            </button>
+            <button data-delete-id="${alarm.id}" class="p-2 rounded-xl bg-zinc-900 hover:bg-red-950 text-zinc-400 hover:text-red-400" title="Excluir">
+              🗑
+            </button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+
+      // Eventos de alternar e excluir
+      list.querySelectorAll('[data-toggle-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ensureAudioContext();
+          const id = btn.getAttribute('data-toggle-id');
+          const target = STATE.alarms.find(a => a.id === id);
+          if (target) {
+            target.enabled = !target.enabled;
+            saveAlarms();
+          }
+        });
+      });
+
+      list.querySelectorAll('[data-delete-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-delete-id');
+          STATE.alarms = STATE.alarms.filter(a => a.id !== id);
+          saveAlarms();
+          showToast('Alarme removido.');
+        });
+      });
+    }
+
+    function updateNextAlarmIndicators() {
+      const activeAlarms = STATE.alarms.filter(a => a.enabled).sort((a, b) => a.time.localeCompare(b.time));
+      const badge = document.getElementById('next-alarm-badge');
+      const pillDot = document.getElementById('main-alarm-dot');
+      const pillText = document.getElementById('main-alarm-text');
+
+      if (activeAlarms.length === 0) {
+        badge.textContent = 'Alarmes';
+        pillDot.className = 'w-2 h-2 rounded-full bg-zinc-700';
+        pillText.textContent = 'Nenhum despertador ativo';
+        return;
+      }
+
+      // Encontra o próximo horário cronológico a partir de agora
+      const now = new Date();
+      const nowStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const upcoming = activeAlarms.find(a => a.time > nowStr) || activeAlarms[0];
+
+      badge.textContent = upcoming.time;
+      pillDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+      pillText.textContent = `Próximo alarme: ${upcoming.time}${upcoming.label ? ' • ' + upcoming.label : ''}`;
+    }
+
+    // ============================================================================
+    // 5. INICIALIZAÇÃO E LISTENERS DE EVENTOS
+    // ============================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // 1. Aplica configurações salvas na interface
+      const dimmerOverlay = document.getElementById('dimmer-overlay');
+      const dimmerSlider = document.getElementById('dimmer-slider');
+      const dimmerLabel = document.getElementById('dimmer-value-label');
+
+      dimmerSlider.value = STATE.settings.dimmer;
+      dimmerOverlay.style.opacity = STATE.settings.dimmer / 100;
+      dimmerLabel.textContent = `${STATE.settings.dimmer}%`;
+
+      document.getElementById('toggle-burnin').checked = STATE.settings.burnIn;
+      document.getElementById('toggle-24h').checked = STATE.settings.is24h;
+      document.getElementById('toggle-seconds').checked = STATE.settings.showSeconds;
+      document.getElementById('alarm-sound-type').value = STATE.settings.soundType;
+      document.getElementById('alarm-duration').value = String(
+        STATE.settings.alarmDurationMinutes !== undefined ? STATE.settings.alarmDurationMinutes : 2
+      );
+      document.getElementById('alarm-volume').value = STATE.settings.volume;
+      document.getElementById('select-update-interval').value = String(STATE.settings.updateIntervalMinutes || 15);
+
+      // 2. Inicia relógio em tempo real e renderiza alarmes
+      updateClock();
+      setInterval(updateClock, 1000);
+      renderAlarms();
+      updateNextAlarmIndicators();
+
+      // 3. Solicita Wake Lock para manter a tela acesa
+      requestWakeLock();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          requestWakeLock();
+        }
+      });
+
+      // 4. Carrega clima da localização salva ou detecta via GPS
+      if (STATE.location && STATE.location.lat && STATE.location.lon) {
+        fetchWeatherForCoords(STATE.location.lat, STATE.location.lon, STATE.location.name);
+      } else {
+        detectGPSLocation();
+      }
+      scheduleWeatherUpdates();
+
+      // 5. Botões da barra superior
+      document.getElementById('btn-open-location').addEventListener('click', () => openModal('modal-location'));
+      document.getElementById('btn-open-alarms').addEventListener('click', () => {
+        ensureAudioContext();
+        openModal('modal-alarms');
+      });
+      document.getElementById('main-alarm-pill').addEventListener('click', () => {
+        ensureAudioContext();
+        openModal('modal-alarms');
+      });
+      document.getElementById('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
+      document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+      document.getElementById('btn-wakelock').addEventListener('click', () => {
+        requestWakeLock();
+        showToast('Solicitando manutenção de tela ativa...');
+      });
+      document.getElementById('btn-refresh-weather').addEventListener('click', () => {
+        if (STATE.location) {
+          fetchWeatherForCoords(STATE.location.lat, STATE.location.lon, STATE.location.name);
+          showToast('Atualizando previsão...');
+        } else {
+          detectGPSLocation();
+        }
+      });
+
+      // Fechar modais
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+      });
+
+      // 6. Eventos do Modal de Localização
+      document.getElementById('btn-use-gps').addEventListener('click', detectGPSLocation);
+      document.getElementById('btn-search-city').addEventListener('click', () => {
+        searchCities(document.getElementById('city-search-input').value);
+      });
+      document.getElementById('city-search-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') searchCities(e.target.value);
+      });
+
+      // 7. Eventos do Modal de Despertador
+      document.querySelectorAll('.day-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const day = parseInt(btn.getAttribute('data-day'), 10);
+          if (STATE.selectedNewDays.includes(day)) {
+            STATE.selectedNewDays = STATE.selectedNewDays.filter(d => d !== day);
+            btn.classList.remove('bg-amber-500/20', 'text-amber-400', 'border-amber-500/50');
+            btn.classList.add('bg-zinc-900', 'text-zinc-500', 'border-zinc-800');
+          } else {
+            STATE.selectedNewDays.push(day);
+            STATE.selectedNewDays.sort((a, b) => a - b);
+            btn.classList.remove('bg-zinc-900', 'text-zinc-500', 'border-zinc-800');
+            btn.classList.add('bg-amber-500/20', 'text-amber-400', 'border-amber-500/50');
+          }
+        });
+      });
+
+      document.getElementById('btn-add-alarm').addEventListener('click', () => {
+        ensureAudioContext();
+        const timeVal = document.getElementById('alarm-time-input').value;
+        const labelVal = document.getElementById('alarm-label-input').value.trim();
+
+        if (!timeVal) {
+          showToast('Escolha um horário válido.');
+          return;
+        }
+
+        STATE.alarms.push({
+          id: 'alm_' + Date.now(),
+          time: timeVal,
+          label: labelVal,
+          days: [...STATE.selectedNewDays],
+          enabled: true
+        });
+
+        // Limpa formulário
+        document.getElementById('alarm-label-input').value = '';
+        STATE.selectedNewDays = [];
+        document.querySelectorAll('.day-btn').forEach((b) => {
+          b.classList.remove('bg-amber-500/20', 'text-amber-400', 'border-amber-500/50');
+          b.classList.add('bg-zinc-900', 'text-zinc-500', 'border-zinc-800');
+        });
+
+        saveAlarms();
+        showToast(`Despertador salvo para ${timeVal}`);
+      });
+
+      document.getElementById('btn-test-sound').addEventListener('click', () => {
+        ensureAudioContext();
+        playSingleAlarmCycle();
+        showToast('Reproduzindo toque de teste...');
+      });
+
+      document.getElementById('alarm-sound-type').addEventListener('change', (e) => {
+        STATE.settings.soundType = e.target.value;
+        saveSettings();
+        playSingleAlarmCycle();
+      });
+
+      document.getElementById('alarm-duration').addEventListener('change', (e) => {
+        STATE.settings.alarmDurationMinutes = parseFloat(e.target.value);
+        saveSettings();
+        const label = e.target.options[e.target.selectedIndex].text;
+        showToast(`Duração do alarme: ${label}`);
+      });
+
+      document.getElementById('alarm-volume').addEventListener('input', (e) => {
+        STATE.settings.volume = parseFloat(e.target.value);
+        saveSettings();
+      });
+
+      document.getElementById('btn-dismiss-alarm').addEventListener('click', dismissRingingAlarm);
+      document.getElementById('btn-snooze-alarm').addEventListener('click', snoozeRingingAlarm);
+
+      // 8. Eventos do Modal de Ajustes AMOLED
+      dimmerSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        STATE.settings.dimmer = val;
+        dimmerOverlay.style.opacity = val / 100;
+        dimmerLabel.textContent = `${val}%`;
+        saveSettings();
+      });
+
+      document.getElementById('toggle-burnin').addEventListener('change', (e) => {
+        STATE.settings.burnIn = e.target.checked;
+        saveSettings();
+        applyBurnInShift();
+      });
+
+      document.getElementById('toggle-24h').addEventListener('change', (e) => {
+        STATE.settings.is24h = e.target.checked;
+        saveSettings();
+        updateClock();
+      });
+
+      document.getElementById('toggle-seconds').addEventListener('change', (e) => {
+        STATE.settings.showSeconds = e.target.checked;
+        saveSettings();
+        updateClock();
+      });
+
+      document.getElementById('select-update-interval').addEventListener('change', (e) => {
+        const mins = parseInt(e.target.value, 10) || 15;
+        STATE.settings.updateIntervalMinutes = mins;
+        saveSettings();
+        scheduleWeatherUpdates();
+        if (STATE.location) {
+          fetchWeatherForCoords(STATE.location.lat, STATE.location.lon, STATE.location.name);
+        }
+        const label = mins === 60 ? '1 hora' : `${mins} minutos`;
+        showToast(`Clima será atualizado a cada ${label}`);
+      });
+    });
+  </script>
+</body>
+</html>
