@@ -104,10 +104,10 @@
 
       <!-- Barra de Ferramentas Direita -->
       <div class="flex items-center gap-1.5 sm:gap-2">
-        <!-- Indicador Tela Ativa (Wake Lock) -->
-        <button id="btn-wakelock" title="Manter tela sempre acesa" class="flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-zinc-950 border border-zinc-900 text-xs font-medium text-emerald-400 active:scale-95 transition">
+        <!-- Indicador Tela Ativa (Wake Lock) sempre visível no celular -->
+        <button id="btn-wakelock" title="Manter tela sempre acesa" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-emerald-500/30 text-[11px] sm:text-xs font-medium text-emerald-400 active:scale-95 transition">
           <span id="wakelock-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span class="hidden sm:inline" id="wakelock-label">Tela Ativa</span>
+          <span id="wakelock-label">Tela Ativa</span>
         </button>
 
         <!-- Atualizar Clima Manualmente -->
@@ -567,33 +567,40 @@
     // ============================================================================
     // 2. WAKE LOCK API (MANTER TELA ACESA) & TELA CHEIA
     // ============================================================================
-    async function requestWakeLock() {
+    async function requestWakeLock(notifyUser = false) {
       const dot = document.getElementById('wakelock-dot');
       const label = document.getElementById('wakelock-label');
       const btn = document.getElementById('btn-wakelock');
 
       if (!('wakeLock' in navigator)) {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        btn.classList.remove('text-emerald-400');
-        btn.classList.add('text-amber-400');
-        label.textContent = 'Modo Navegador';
+        btn.classList.remove('text-emerald-400', 'text-zinc-400', 'border-emerald-500/30');
+        btn.classList.add('text-amber-400', 'border-amber-500/30');
+        label.textContent = 'Sem Suporte';
+        if (notifyUser) showToast('Este navegador não suporta bloqueio de tela.');
         return;
       }
 
       try {
         STATE.wakeLock = await navigator.wakeLock.request('screen');
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        btn.classList.remove('text-amber-400');
-        btn.classList.add('text-emerald-400');
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        btn.classList.remove('text-amber-400', 'text-zinc-400', 'border-amber-500/30', 'border-zinc-900');
+        btn.classList.add('text-emerald-400', 'border-emerald-500/30');
         label.textContent = 'Tela Ativa';
+        if (notifyUser) showToast('Tela Ativa ligada: o visor permanecerá aceso.');
 
         STATE.wakeLock.addEventListener('release', () => {
           dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
-          label.textContent = 'Inativo';
+          btn.classList.remove('text-emerald-400', 'border-emerald-500/30');
+          btn.classList.add('text-zinc-400', 'border-zinc-900');
+          label.textContent = 'Tela Inativa';
         });
       } catch (err) {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        btn.classList.remove('text-emerald-400', 'text-zinc-400', 'border-emerald-500/30');
+        btn.classList.add('text-amber-400', 'border-amber-500/30');
         label.textContent = 'Toque p/ Ativar';
+        if (notifyUser) showToast('Não foi possível ativar. Verifique a bateria do aparelho.');
       }
     }
 
@@ -1126,8 +1133,7 @@
       document.getElementById('btn-open-settings').addEventListener('click', () => openModal('modal-settings'));
       document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
       document.getElementById('btn-wakelock').addEventListener('click', () => {
-        requestWakeLock();
-        showToast('Solicitando manutenção de tela ativa...');
+        requestWakeLock(true);
       });
       document.getElementById('btn-refresh-weather').addEventListener('click', () => {
         if (STATE.location) {
