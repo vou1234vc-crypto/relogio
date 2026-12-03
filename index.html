@@ -265,9 +265,16 @@
       <div class="lg:col-span-7 bg-zinc-950/90 border border-zinc-900 rounded-3xl p-4 sm:p-5">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-xs uppercase tracking-widest text-zinc-500 font-semibold">Próximas Horas</h2>
-          <span class="text-[11px] text-zinc-600">Deslize →</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-hourly-prev" type="button" title="Ver horas anteriores (←)" aria-label="Ver horas anteriores" class="w-7 h-7 rounded-xl bg-black border border-zinc-800 hover:border-zinc-600 text-zinc-300 hover:text-white flex items-center justify-center text-xs active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none">
+              ←
+            </button>
+            <button id="btn-hourly-next" type="button" title="Ver próximas horas (→)" aria-label="Ver próximas horas" class="w-7 h-7 rounded-xl bg-black border border-zinc-800 hover:border-zinc-600 text-zinc-300 hover:text-white flex items-center justify-center text-xs active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none">
+              →
+            </button>
+          </div>
         </div>
-        <div id="hourly-forecast" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
+        <div id="hourly-forecast" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1 cursor-grab active:cursor-grabbing select-none">
           <div class="text-xs text-zinc-600 py-4">Carregando previsão horária...</div>
         </div>
       </div>
@@ -1235,6 +1242,7 @@
           `;
           hourlyContainer.appendChild(card);
         }
+        updateHourlyNavButtons();
 
         const dailyContainer = document.getElementById('daily-forecast');
         dailyContainer.innerHTML = '';
@@ -2824,7 +2832,92 @@
           loadRadioPreset(btn.getAttribute('data-radio-preset'));
         });
       });
+
+      // 10. Navegação em dispositivos sem touch (botões ← →, rodinha do mouse, arraste e teclado)
+      setupHourlyDesktopNavigation();
     });
+
+    function updateHourlyNavButtons() {
+      const container = document.getElementById('hourly-forecast');
+      const prevBtn = document.getElementById('btn-hourly-prev');
+      const nextBtn = document.getElementById('btn-hourly-next');
+      if (!container || !prevBtn || !nextBtn) return;
+
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      prevBtn.disabled = container.scrollLeft <= 2;
+      nextBtn.disabled = container.scrollLeft >= maxScroll - 2;
+    }
+
+    function setupHourlyDesktopNavigation() {
+      const container = document.getElementById('hourly-forecast');
+      const prevBtn = document.getElementById('btn-hourly-prev');
+      const nextBtn = document.getElementById('btn-hourly-next');
+      if (!container || !prevBtn || !nextBtn) return;
+
+      const scrollStep = () => Math.max(180, Math.round(container.clientWidth * 0.65));
+
+      prevBtn.addEventListener('click', () => {
+        container.scrollBy({ left: -scrollStep(), behavior: 'smooth' });
+      });
+
+      nextBtn.addEventListener('click', () => {
+        container.scrollBy({ left: scrollStep(), behavior: 'smooth' });
+      });
+
+      // Roda do mouse move a previsão horária horizontalmente
+      container.addEventListener('wheel', (e) => {
+        if (container.scrollWidth <= container.clientWidth) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          container.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+
+      // Clique e arraste com o mouse
+      let isDragging = false;
+      let startX = 0;
+      let startScrollLeft = 0;
+
+      container.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isDragging = true;
+        startX = e.pageX - container.offsetLeft;
+        startScrollLeft = container.scrollLeft;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        const x = e.pageX - container.offsetLeft;
+        const walk = (x - startX) * 1.25;
+        container.scrollLeft = startScrollLeft - walk;
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+
+      // Setas ← e → do teclado (útil em PC e Smart TV / controle remoto)
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+
+        const hasOpenModal = Array.from(document.querySelectorAll('[id^="modal-"], #alarm-ringing-overlay'))
+          .some((el) => !el.classList.contains('hidden'));
+        if (hasOpenModal) return;
+
+        e.preventDefault();
+        container.scrollBy({
+          left: e.key === 'ArrowRight' ? 220 : -220,
+          behavior: 'smooth'
+        });
+      });
+
+      container.addEventListener('scroll', updateHourlyNavButtons, { passive: true });
+      window.addEventListener('resize', updateHourlyNavButtons);
+      updateHourlyNavButtons();
+    }
   </script>
 </body>
 </html>
