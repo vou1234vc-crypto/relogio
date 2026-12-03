@@ -118,10 +118,20 @@
           <span id="main-location-name">Detectando local...</span>
         </p>
 
-        <!-- Pill de Próximo Alarme Ativo na Tela Principal -->
-        <div id="main-alarm-pill" class="mt-3.5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950 border border-zinc-900 text-xs sm:text-sm text-zinc-400 cursor-pointer hover:border-zinc-700 transition">
-          <span class="w-2 h-2 rounded-full bg-zinc-700" id="main-alarm-dot"></span>
-          <span id="main-alarm-text">Nenhum despertador ativo</span>
+        <!-- Pills de Próximo Alarme & Rádio na Tela Principal -->
+        <div class="mt-3.5 flex flex-wrap items-center justify-center lg:justify-start gap-2">
+          <div id="main-alarm-pill" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950 border border-zinc-900 text-xs sm:text-sm text-zinc-400 cursor-pointer hover:border-zinc-700 transition">
+            <span class="w-2 h-2 rounded-full bg-zinc-700" id="main-alarm-dot"></span>
+            <span id="main-alarm-text">Nenhum despertador ativo</span>
+          </div>
+
+          <div id="main-radio-pill" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950 border border-zinc-900 text-xs sm:text-sm text-zinc-400 cursor-pointer hover:border-zinc-700 transition">
+            <span class="w-2 h-2 rounded-full bg-zinc-700" id="main-radio-dot"></span>
+            <span id="main-radio-text" class="max-w-[150px] truncate">Rádio</span>
+            <button id="btn-main-radio-quick" type="button" title="Tocar / Pausar Rádio" class="hidden ml-0.5 text-sky-400 hover:text-sky-300 font-semibold px-1">
+              ⏸
+            </button>
+          </div>
         </div>
       </div>
 
@@ -232,6 +242,17 @@
           <span id="next-alarm-badge" class="text-xs font-medium text-amber-400">Alarmes</span>
         </button>
 
+        <!-- Rádio Online -->
+        <button id="btn-open-radio" class="w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-black hover:bg-zinc-900 border border-zinc-900 text-sky-400 active:scale-98 transition">
+          <div class="flex items-center gap-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.651a3.75 3.75 0 010-5.303m5.304 0a3.75 3.75 0 010 5.303m-7.425 2.122a6.75 6.75 0 010-9.546m9.546 0a6.75 6.75 0 010 9.546M5.106 18.894c-3.808-3.808-3.808-9.98 0-13.789m13.788 0c3.808 3.808 3.808 9.981 0 13.79M12 12h.008v.007H12V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+            </svg>
+            <span class="text-sm font-medium text-gray-100">Rádio Online</span>
+          </div>
+          <span id="menu-radio-badge" class="text-xs font-medium text-zinc-500 truncate max-w-[120px]">Sintonizar</span>
+        </button>
+
         <!-- Ajustes AMOLED & Frequência -->
         <button id="btn-open-settings" class="w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-black hover:bg-zinc-900 border border-zinc-900 text-zinc-300 active:scale-98 transition">
           <div class="flex items-center gap-3">
@@ -336,8 +357,10 @@
           <div class="flex items-center gap-1.5">
             <span class="text-zinc-400">Toque:</span>
             <select id="alarm-sound-type" class="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-gray-200 outline-none">
-              <option value="chime">Melodia Suave</option>
-              <option value="digital">Bipe Digital Clássico</option>
+              <option value="chime">Melodia Cristal HD</option>
+              <option value="digital">Bipe Digital Forte</option>
+              <option value="intense">Despertar Intenso (Alto)</option>
+              <option value="radio">📻 Rádio Online</option>
             </select>
           </div>
           <div class="flex items-center gap-1.5">
@@ -352,9 +375,23 @@
             </select>
           </div>
         </div>
+        <!-- Opção: Abrir rádio automaticamente após o término do alarme normal -->
+        <label id="alarm-after-radio-row" class="flex items-center justify-between gap-2 pt-1.5 border-t border-zinc-900/80 cursor-pointer">
+          <span class="text-zinc-300">📻 Abrir rádio ao terminar o alarme</span>
+          <input id="toggle-radio-after-alarm" type="checkbox" class="w-4 h-4 accent-sky-500 rounded" />
+        </label>
+        <!-- Seleção de Estação quando Toque = Rádio Online ou Abrir Rádio Após Alarme -->
+        <div id="alarm-radio-config" class="hidden items-center justify-between gap-2 pt-1 border-t border-zinc-900/80">
+          <span id="alarm-radio-label" class="text-zinc-400 whitespace-nowrap">Estação:</span>
+          <select id="alarm-radio-station" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-gray-200 outline-none truncate"></select>
+          <button type="button" id="btn-alarm-pick-radio" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-400 font-medium whitespace-nowrap hover:bg-sky-500/25">
+            + Rádios
+          </button>
+        </div>
         <div class="flex items-center gap-2 pt-1 border-t border-zinc-900/80">
-          <span class="text-zinc-400">Volume:</span>
-          <input id="alarm-volume" type="range" min="0.1" max="1" step="0.1" value="0.8" class="w-full" />
+          <span class="text-zinc-400 whitespace-nowrap">Volume:</span>
+          <input id="alarm-volume" type="range" min="0.1" max="2" step="0.1" value="1.2" class="w-full" />
+          <span id="alarm-volume-label" class="font-clock text-amber-400 w-10 text-right">120%</span>
         </div>
       </div>
 
@@ -432,6 +469,110 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL 4: RÁDIO ONLINE AO VIVO                                         -->
+  <!-- ===================================================================== -->
+  <div id="modal-radio" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-lg p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-sky-400 text-xl">📻</span>
+          <h3 class="text-lg font-semibold text-white">Rádio Online</h3>
+        </div>
+        <button data-close-modal="modal-radio" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-white">✕</button>
+      </div>
+
+      <!-- Player Ativo -->
+      <div class="bg-black border border-zinc-900 rounded-2xl p-4 mb-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span id="radio-player-dot" class="w-2 h-2 rounded-full bg-zinc-700 flex-shrink-0"></span>
+              <p id="radio-player-title" class="text-sm sm:text-base font-semibold text-white truncate">Nenhuma rádio selecionada</p>
+            </div>
+            <p id="radio-player-status" class="text-xs text-zinc-500 mt-0.5 truncate">Escolha uma emissora abaixo para ouvir</p>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button id="btn-radio-set-alarm" type="button" title="Usar esta rádio no despertador" class="px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-400 text-xs font-medium active:scale-95 transition whitespace-nowrap">
+              ⏰ Alarme
+            </button>
+            <button id="btn-radio-fav-current" type="button" title="Favoritar emissora" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-amber-400 active:scale-95 transition">
+              ☆
+            </button>
+            <button id="btn-radio-toggle" type="button" title="Tocar / Pausar" class="w-10 h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-black font-bold flex items-center justify-center active:scale-95 transition">
+              ▶
+            </button>
+          </div>
+        </div>
+
+        <!-- Volume, Equalizador & Temporizador (Sleep Timer) -->
+        <div class="flex flex-col gap-2.5 mt-3.5 pt-3 border-t border-zinc-900 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-zinc-400 whitespace-nowrap">Vol:</span>
+            <input id="radio-volume" type="range" min="0" max="2" step="0.05" value="1" class="w-full" />
+            <span id="radio-volume-label" class="font-clock text-sky-400 w-10 text-right">100%</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-zinc-400">Áudio:</span>
+              <select id="radio-eq-preset" class="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-gray-200 outline-none">
+                <option value="balanced">Equilibrado HD</option>
+                <option value="voice">Voz / Notícias</option>
+                <option value="music">Música / Graves</option>
+                <option value="loud">Volume Máximo</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="radio-sleep-label" class="text-zinc-400">Desligar:</span>
+              <select id="radio-sleep-select" class="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-gray-200 outline-none">
+                <option value="0">Off</option>
+                <option value="15">15 min</option>
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60">60 min</option>
+                <option value="90">90 min</option>
+              </select>
+            </div>
+          </div>
+          <p id="radio-audio-mode" class="text-[10px] text-zinc-500">Motor de áudio com equalizador e compressor anti-distorção</p>
+        </div>
+      </div>
+
+      <!-- Busca de Emissoras -->
+      <div class="relative mb-2.5">
+        <input id="radio-search-input" type="text" placeholder="Buscar rádio (ex: Gaúcha, Antena 1, CBN, Sertanejo)..." class="w-full bg-black border border-zinc-800 focus:border-sky-500 rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-600 outline-none pr-20" />
+        <button id="btn-search-radio" class="absolute right-1.5 top-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 text-xs font-medium text-gray-200 hover:bg-zinc-700">
+          Buscar
+        </button>
+      </div>
+
+      <!-- Filtros Rápidos & Favoritos -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">
+        <button type="button" data-radio-preset="popular" class="radio-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-400 border border-sky-500/40 whitespace-nowrap">
+          Populares BR
+        </button>
+        <button type="button" data-radio-preset="rs" class="radio-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 whitespace-nowrap">
+          Rio Grande do Sul
+        </button>
+        <button type="button" data-radio-preset="noticias" class="radio-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 whitespace-nowrap">
+          Notícias
+        </button>
+        <button type="button" data-radio-preset="mpb" class="radio-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 whitespace-nowrap">
+          MPB / Flashback
+        </button>
+        <button type="button" data-radio-preset="favorites" class="radio-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 whitespace-nowrap">
+          ★ Favoritas (<span id="radio-fav-count">0</span>)
+        </button>
+      </div>
+
+      <!-- Lista de Emissoras -->
+      <div id="radio-stations-list" class="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-1">
+        <p class="text-xs text-zinc-500 text-center py-6">Carregando emissoras...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- OVERLAY DE ALARME TOCANDO EM TELA CHEIA                               -->
   <!-- ===================================================================== -->
   <div id="alarm-ringing-overlay" class="fixed inset-0 bg-black z-50 hidden flex-col items-center justify-center p-6 text-center">
@@ -441,6 +582,7 @@
     <p class="text-sm uppercase tracking-widest text-red-400 font-semibold mb-2">Despertador</p>
     <h2 id="ringing-time" class="font-clock text-6xl sm:text-8xl font-light text-white mb-2">07:00</h2>
     <p id="ringing-label" class="text-xl text-zinc-300 mb-2">Alarme</p>
+    <p id="ringing-radio-info" class="hidden text-sm font-medium text-sky-400 mb-2">📻 Rádio</p>
     <p id="ringing-auto-stop" class="text-xs text-zinc-500 mb-8"></p>
 
     <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md">
@@ -451,13 +593,17 @@
         Desligar
       </button>
     </div>
+
+    <button id="btn-keep-radio-playing" class="hidden mt-4 py-3 px-5 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sm font-medium text-sky-400 active:scale-95 transition">
+      📻 Desligar alarme e manter rádio tocando
+    </button>
   </div>
 
   <script>
     /**
      * ============================================================================
-     * ESTAÇÃO METEOROLÓGICA & DESPERTADOR AMOLED (GALAXY J6 EDITION)
-     * Arquitetura em arquivo único com Open-Meteo API, Wake Lock API & Web Audio.
+     * ESTAÇÃO METEOROLÓGICA, DESPERTADOR & RÁDIO AMOLED (GALAXY J6 EDITION)
+     * Arquitetura em arquivo único com Open-Meteo, Radio Browser, Wake Lock & Web Audio.
      * ============================================================================
      */
 
@@ -472,20 +618,45 @@
         showSeconds: true,
         soundType: 'chime',
         alarmDurationMinutes: 2,
-        volume: 0.8,
+        volume: 1.2,
         updateIntervalMinutes: 15,
-        keepAwake: true
+        keepAwake: true,
+        radioVolume: 1.0,
+        radioEq: 'balanced',
+        alarmRadioStation: null,
+        radioAfterAlarm: false
       }, JSON.parse(localStorage.getItem('amoled_settings')) || {}),
       wakeLock: null,
       fallbackVideo: null,
       ringingAlarmId: null,
       lastTriggeredMinute: null,
       audioCtx: null,
+      alarmPresenceFilter: null,
+      alarmCompressor: null,
+      alarmMasterGain: null,
       alarmInterval: null,
       alarmAutoStopTimer: null,
       alarmCountdownInterval: null,
+      radioAlarmFallbackTimer: null,
       weatherTimer: null,
-      selectedNewDays: []
+      selectedNewDays: [],
+      radioFavorites: JSON.parse(localStorage.getItem('amoled_radio_favs')) || [],
+      currentRadio: JSON.parse(localStorage.getItem('amoled_current_radio')) || null,
+      radioStations: [],
+      activeRadioTab: 'popular',
+      radioAudioCors: null,
+      radioAudioDirect: null,
+      radioActiveMode: 'cors',
+      radioPlayAttemptId: 0,
+      radioSourceNode: null,
+      radioBassFilter: null,
+      radioMidFilter: null,
+      radioTrebleFilter: null,
+      radioCompressor: null,
+      radioGainNode: null,
+      radioPlaying: false,
+      radioSleepTimer: null,
+      radioSleepCountdown: null
     };
 
     const DAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -497,6 +668,7 @@
     function showToast(message) {
       const box = document.getElementById('toast-box');
       const msg = document.getElementById('toast-msg');
+      if (!box || !msg) return;
       msg.textContent = message;
       box.classList.remove('opacity-0', '-translate-y-2');
       box.classList.add('opacity-100', 'translate-y-0');
@@ -572,7 +744,6 @@
         secEl.classList.add('hidden');
       }
 
-      // Data formatada em Português
       const dateStr = now.toLocaleDateString('pt-BR', {
         weekday: 'long',
         day: 'numeric',
@@ -580,7 +751,6 @@
       });
       document.getElementById('clock-date').textContent = dateStr;
 
-      // A cada mudança de minuto: verifica alarmes e desloca pixels (anti-burn-in)
       if (minutes !== lastMinuteChecked) {
         lastMinuteChecked = minutes;
         applyBurnInShift();
@@ -590,129 +760,133 @@
 
     function applyBurnInShift() {
       const canvas = document.getElementById('amoled-canvas');
+      if (!canvas) return;
       if (!STATE.settings.burnIn) {
         canvas.style.transform = 'translate(0px, 0px)';
         return;
       }
-      // Deslocamento sutil entre -6px e +6px nos eixos X e Y
       const offsetX = Math.floor(Math.random() * 13) - 6;
       const offsetY = Math.floor(Math.random() * 13) - 6;
       canvas.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
     }
 
     // ============================================================================
-    // 2. WAKE LOCK API + REFORÇO DE VÍDEO INVISÍVEL (GALAXY J6 / ANDROID)
+    // 2. WAKE LOCK API + REFORÇO ANDROID (MANTER TELA ACESA) & TELA CHEIA
     // ============================================================================
     function setWakeLockUI(status) {
       const dot = document.getElementById('wakelock-dot');
       const label = document.getElementById('wakelock-label');
       const btn = document.getElementById('btn-wakelock');
+      if (!dot || !label || !btn) return;
 
       if (status === 'active') {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-emerald-500/30 text-[11px] sm:text-xs font-medium text-emerald-400 active:scale-95 transition';
+        btn.className = 'flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-zinc-950 border border-emerald-500/30 text-xs font-medium text-emerald-400 active:scale-95 transition';
         label.textContent = 'Tela Ativa';
       } else if (status === 'pending') {
         dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-amber-500/30 text-[11px] sm:text-xs font-medium text-amber-400 active:scale-95 transition';
+        btn.className = 'flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-zinc-950 border border-amber-500/30 text-xs font-medium text-amber-400 active:scale-95 transition';
         label.textContent = 'Toque p/ Ativar';
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
-        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-2xl bg-zinc-950 border border-zinc-900 text-[11px] sm:text-xs font-medium text-zinc-400 active:scale-95 transition';
+        btn.className = 'flex items-center justify-center gap-2 px-3 py-3 rounded-2xl bg-zinc-950 border border-zinc-900 text-xs font-medium text-zinc-400 active:scale-95 transition';
         label.textContent = 'Tela Normal';
       }
     }
 
-    async function startVideoWakeLockFallback() {
+    function startVideoWakeLockFallback() {
       try {
         if (!STATE.fallbackVideo) {
           const canvas = document.createElement('canvas');
           canvas.width = 2;
           canvas.height = 2;
           const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#000000';
-          ctx.fillRect(0, 0, 2, 2);
+          if (ctx) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, 2, 2);
+          }
 
           const video = document.createElement('video');
           video.muted = true;
           video.loop = true;
           video.playsInline = true;
-          video.setAttribute('muted', '');
           video.setAttribute('playsinline', '');
-          video.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;left:0;z-index:-1;';
-          document.body.appendChild(video);
+          video.setAttribute('muted', '');
+          video.style.position = 'fixed';
+          video.style.width = '1px';
+          video.style.height = '1px';
+          video.style.opacity = '0.001';
+          video.style.pointerEvents = 'none';
+          video.style.bottom = '0';
+          video.style.left = '0';
 
-          if (canvas.captureStream) {
+          if (typeof canvas.captureStream === 'function') {
             video.srcObject = canvas.captureStream(1);
           }
+          document.body.appendChild(video);
           STATE.fallbackVideo = video;
         }
 
-        if (STATE.fallbackVideo && STATE.fallbackVideo.srcObject) {
-          await STATE.fallbackVideo.play();
-          return true;
+        if (STATE.fallbackVideo && STATE.fallbackVideo.paused) {
+          const playPromise = STATE.fallbackVideo.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {});
+          }
         }
       } catch (_) {
-        return false;
+        // Ignora caso o navegador não suporte captureStream
       }
-      return false;
     }
 
     function stopVideoWakeLockFallback() {
-      if (STATE.fallbackVideo) {
-        try {
-          STATE.fallbackVideo.pause();
-        } catch (_) {}
+      if (STATE.fallbackVideo && !STATE.fallbackVideo.paused) {
+        STATE.fallbackVideo.pause();
       }
     }
 
-    async function enableWakeLock(notifyUser = false) {
+    async function enableWakeLock(notify = false) {
       STATE.settings.keepAwake = true;
       saveSettings();
+      startVideoWakeLockFallback();
 
-      let nativeOk = false;
       if ('wakeLock' in navigator) {
         try {
-          if (!STATE.wakeLock) {
-            STATE.wakeLock = await navigator.wakeLock.request('screen');
-            STATE.wakeLock.addEventListener('release', () => {
-              STATE.wakeLock = null;
-              if (!STATE.settings.keepAwake) {
-                setWakeLockUI('off');
-              }
-            });
+          if (STATE.wakeLock) {
+            await STATE.wakeLock.release().catch(() => {});
           }
-          nativeOk = true;
+          STATE.wakeLock = await navigator.wakeLock.request('screen');
+          setWakeLockUI('active');
+          if (notify) showToast('Tela Ativa ligada: o visor permanecerá aceso.');
+
+          STATE.wakeLock.addEventListener('release', () => {
+            if (!STATE.settings.keepAwake) {
+              setWakeLockUI('off');
+            }
+          });
+          return;
         } catch (_) {
-          nativeOk = false;
+          // Segue com o reforço de vídeo caso a API nativa exija gesto
         }
       }
 
-      // Ativa também o fluxo de vídeo preto invisível para impedir bloqueio no Android 9/10
-      const videoOk = await startVideoWakeLockFallback();
-
-      if (nativeOk || videoOk) {
-        setWakeLockUI('active');
-        if (notifyUser) showToast('Tela Ativa ligada: o visor permanecerá aceso.');
-      } else {
-        setWakeLockUI('pending');
-        if (notifyUser) showToast('Toque na tela para liberar o bloqueio de descanso.');
-      }
+      setWakeLockUI('active');
+      if (notify) showToast('Modo Tela Ativa habilitado.');
     }
 
-    async function disableWakeLock(notifyUser = false) {
+    async function disableWakeLock(notify = false) {
       STATE.settings.keepAwake = false;
       saveSettings();
-
       stopVideoWakeLockFallback();
+
       if (STATE.wakeLock) {
         try {
           await STATE.wakeLock.release();
         } catch (_) {}
         STATE.wakeLock = null;
       }
+
       setWakeLockUI('off');
-      if (notifyUser) showToast('Tela Ativa desligada: o visor apagará no tempo normal.');
+      if (notify) showToast('Tela Ativa desativada.');
     }
 
     function toggleFullscreen() {
@@ -729,7 +903,6 @@
     // 3. METEOROLOGIA (OPEN-METEO API + GEOLOCALIZAÇÃO / BUSCA DE CIDADE)
     // ============================================================================
     function getWeatherInfo(code, isDay = 1) {
-      // Mapeamento WMO Weather Interpretation Codes para descrição e SVG minimalista
       const sunSvg = `<svg class="w-full h-full text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
       const moonSvg = `<svg class="w-full h-full text-indigo-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`;
       const cloudSvg = `<svg class="w-full h-full text-zinc-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>`;
@@ -751,10 +924,9 @@
 
     async function fetchWeatherForCoords(lat, lon, displayName = null) {
       const refreshIcon = document.getElementById('refresh-icon');
-      refreshIcon.classList.add('animate-spin');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
 
       try {
-        // 1. Descobre o nome da cidade via geocodificação reversa caso não tenha sido informado
         let cityName = displayName;
         if (!cityName) {
           try {
@@ -769,17 +941,14 @@
         }
 
         document.getElementById('location-name').textContent = cityName;
-        const mainLocEl = document.getElementById('main-location-name');
-        if (mainLocEl) mainLocEl.textContent = cityName;
+        document.getElementById('main-location-name').textContent = cityName;
         saveLocation({ lat, lon, name: cityName });
 
-        // 2. Consulta previsão completa gratuita na Open-Meteo
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=6`;
         const response = await fetch(url);
         if (!response.ok) throw new Error('Falha na API Open-Meteo');
         const data = await response.json();
 
-        // Atualiza dados atuais
         const cur = data.current;
         const info = getWeatherInfo(cur.weather_code, cur.is_day);
 
@@ -790,7 +959,6 @@
         document.getElementById('current-humidity').textContent = `${cur.relative_humidity_2m}%`;
         document.getElementById('current-wind').textContent = `${Math.round(cur.wind_speed_10m)} km/h`;
 
-        // Atualiza previsão horária (próximas 18 horas)
         const hourlyContainer = document.getElementById('hourly-forecast');
         hourlyContainer.innerHTML = '';
         const nowIsoHour = new Date().toISOString().slice(0, 13);
@@ -812,7 +980,6 @@
           hourlyContainer.appendChild(card);
         }
 
-        // Atualiza previsão para os próximos 5 dias
         const dailyContainer = document.getElementById('daily-forecast');
         dailyContainer.innerHTML = '';
 
@@ -840,7 +1007,6 @@
           dailyContainer.appendChild(row);
         }
 
-        // Exibe horário da atualização e horário exato da próxima sincronização
         const nowTime = new Date();
         const intervalMins = parseInt(STATE.settings.updateIntervalMinutes, 10) || 15;
         const nextTime = new Date(nowTime.getTime() + intervalMins * 60 * 1000);
@@ -851,7 +1017,7 @@
         document.getElementById('weather-updated').textContent = 'Sem conexão com o clima';
         showToast('Erro ao atualizar dados meteorológicos.');
       } finally {
-        refreshIcon.classList.remove('animate-spin');
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
       }
     }
 
@@ -873,8 +1039,7 @@
       }
 
       document.getElementById('location-name').textContent = 'Localizando GPS...';
-      const mainLocEl = document.getElementById('main-location-name');
-      if (mainLocEl && !STATE.location) mainLocEl.textContent = 'Localizando GPS...';
+      document.getElementById('main-location-name').textContent = 'Localizando GPS...';
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           fetchWeatherForCoords(pos.coords.latitude, pos.coords.longitude);
@@ -934,15 +1099,40 @@
     }
 
     // ============================================================================
-    // 4. DESPERTADOR INTEGRADO & ÁUDIO SINTETIZADO (WEB AUDIO API)
+    // 4. DESPERTADOR INTEGRADO, ÁUDIO SINTETIZADO & DESPERTAR COM RÁDIO ONLINE
     // ============================================================================
     function ensureAudioContext() {
       if (!STATE.audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         STATE.audioCtx = new AudioContextClass();
+
+        // Cadeia de masterização para o despertador (clareza em alto-falante de celular + limiter anti-clipping)
+        const presence = STATE.audioCtx.createBiquadFilter();
+        presence.type = 'peaking';
+        presence.frequency.value = 2200;
+        presence.Q.value = 1.1;
+        presence.gain.value = 5.5;
+
+        const comp = STATE.audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 12;
+        comp.ratio.value = 10;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.15;
+
+        const masterGain = STATE.audioCtx.createGain();
+        masterGain.gain.value = 1.0;
+
+        presence.connect(comp);
+        comp.connect(masterGain);
+        masterGain.connect(STATE.audioCtx.destination);
+
+        STATE.alarmPresenceFilter = presence;
+        STATE.alarmCompressor = comp;
+        STATE.alarmMasterGain = masterGain;
       }
       if (STATE.audioCtx.state === 'suspended') {
-        STATE.audioCtx.resume();
+        STATE.audioCtx.resume().catch(() => {});
       }
     }
 
@@ -951,45 +1141,107 @@
         ensureAudioContext();
         const ctx = STATE.audioCtx;
         const now = ctx.currentTime;
-        const vol = parseFloat(STATE.settings.volume) || 0.8;
+        const vol = Math.max(0.1, Math.min(2.0, parseFloat(STATE.settings.volume) || 1.2));
+        const dest = STATE.alarmPresenceFilter || ctx.destination;
+
+        if (STATE.alarmMasterGain) {
+          STATE.alarmMasterGain.gain.setTargetAtTime(vol, now, 0.01);
+        }
 
         if (STATE.settings.soundType === 'digital') {
+          // Bipe digital forte otimizado para a faixa de maior volume do alto-falante do celular
           for (let i = 0; i < 4; i++) {
+            const t = now + i * 0.16;
             const osc = ctx.createOscillator();
+            const oscHarm = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
             const gain = ctx.createGain();
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(880, now + i * 0.16);
 
-            gain.gain.setValueAtTime(0.001, now + i * 0.16);
-            gain.gain.exponentialRampToValueAtTime(vol * 0.25, now + i * 0.16 + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.11);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(1760, t);
+            oscHarm.type = 'triangle';
+            oscHarm.frequency.setValueAtTime(880, t);
 
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now + i * 0.16);
-            osc.stop(now + i * 0.16 + 0.12);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(3600, t);
+
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.55, t + 0.012);
+            gain.gain.setValueAtTime(0.55, t + 0.085);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.115);
+
+            osc.connect(filter);
+            oscHarm.connect(filter);
+            filter.connect(gain);
+            gain.connect(dest);
+
+            osc.start(t);
+            oscHarm.start(t);
+            osc.stop(t + 0.12);
+            oscHarm.stop(t + 0.12);
           }
+        } else if (STATE.settings.soundType === 'intense') {
+          // Toque intenso de alta projeção sonora (acorde duplo pulsante)
+          const steps = [
+            { f1: 1174.66, f2: 1760.00, offset: 0.00 },
+            { f1: 1396.91, f2: 2093.00, offset: 0.18 },
+            { f1: 1760.00, f2: 2637.02, offset: 0.36 },
+            { f1: 1760.00, f2: 2637.02, offset: 0.56 }
+          ];
+          steps.forEach(({ f1, f2, offset }) => {
+            const t = now + offset;
+            [f1, f2].forEach((freq, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = idx === 0 ? 'triangle' : 'sine';
+              osc.frequency.setValueAtTime(freq, t);
+
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.exponentialRampToValueAtTime(idx === 0 ? 0.58 : 0.42, t + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+
+              osc.connect(gain);
+              gain.connect(dest);
+              osc.start(t);
+              osc.stop(t + 0.18);
+            });
+          });
         } else {
-          const notes = [523.25, 659.25, 783.99, 1046.50];
+          // Melodia Cristal HD (sino harmônico encorpado com fundamental + 2ª harmônica suave)
+          const notes = [587.33, 739.99, 880.00, 1174.66]; // D5, F#5, A5, D6
           notes.forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+            const t = now + idx * 0.17;
+            const oscMain = ctx.createOscillator();
+            const oscOver = ctx.createOscillator();
+            const gainMain = ctx.createGain();
+            const gainOver = ctx.createGain();
 
-            gain.gain.setValueAtTime(0.001, now + idx * 0.18);
-            gain.gain.exponentialRampToValueAtTime(vol * 0.4, now + idx * 0.18 + 0.04);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.55);
+            oscMain.type = 'triangle';
+            oscMain.frequency.setValueAtTime(freq, t);
 
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now + idx * 0.18);
-            osc.stop(now + idx * 0.18 + 0.6);
+            oscOver.type = 'sine';
+            oscOver.frequency.setValueAtTime(freq * 2, t);
+
+            gainMain.gain.setValueAtTime(0.001, t);
+            gainMain.gain.exponentialRampToValueAtTime(0.62, t + 0.025);
+            gainMain.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
+
+            gainOver.gain.setValueAtTime(0.001, t);
+            gainOver.gain.exponentialRampToValueAtTime(0.24, t + 0.015);
+            gainOver.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+
+            oscMain.connect(gainMain);
+            oscOver.connect(gainOver);
+            gainMain.connect(dest);
+            gainOver.connect(dest);
+
+            oscMain.start(t);
+            oscOver.start(t);
+            oscMain.stop(t + 0.65);
+            oscOver.stop(t + 0.35);
           });
         }
-      } catch (err) {
-        // Ignora bloqueio antes de interação do usuário
-      }
+      } catch (_) {}
     }
 
     function startAlarmSoundLoop() {
@@ -1024,16 +1276,144 @@
       }
     }
 
+    function getAvailableAlarmStations() {
+      const seen = new Set();
+      const list = [];
+      const addUnique = (st) => {
+        if (!st || !st.url || seen.has(st.url)) return;
+        seen.add(st.url);
+        list.push(st);
+      };
+      addUnique(STATE.settings.alarmRadioStation);
+      addUnique(STATE.currentRadio);
+      STATE.radioFavorites.forEach(addUnique);
+      return list;
+    }
+
+    function getSelectedAlarmRadioStation() {
+      const stations = getAvailableAlarmStations();
+      if (STATE.settings.alarmRadioStation && STATE.settings.alarmRadioStation.url) {
+        return STATE.settings.alarmRadioStation;
+      }
+      return stations[0] || null;
+    }
+
+    function populateAlarmRadioSelect() {
+      const afterRow = document.getElementById('alarm-after-radio-row');
+      const configBox = document.getElementById('alarm-radio-config');
+      const radioLabel = document.getElementById('alarm-radio-label');
+      const select = document.getElementById('alarm-radio-station');
+      if (!configBox || !select) return;
+
+      const isDirectRadio = STATE.settings.soundType === 'radio';
+      const isAfterRadio = !isDirectRadio && !!STATE.settings.radioAfterAlarm;
+
+      // Exibe a opção "Abrir rádio ao terminar" apenas quando o toque for normal
+      if (afterRow) {
+        if (isDirectRadio) {
+          afterRow.classList.add('hidden');
+          afterRow.classList.remove('flex');
+        } else {
+          afterRow.classList.remove('hidden');
+          afterRow.classList.add('flex');
+        }
+      }
+
+      if (isDirectRadio || isAfterRadio) {
+        configBox.classList.remove('hidden');
+        configBox.classList.add('flex');
+        if (radioLabel) {
+          radioLabel.textContent = isAfterRadio ? 'Rádio após:' : 'Estação:';
+        }
+      } else {
+        configBox.classList.add('hidden');
+        configBox.classList.remove('flex');
+      }
+
+      const stations = getAvailableAlarmStations();
+      select.innerHTML = '';
+
+      if (stations.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Nenhuma rádio salva (clique em + Rádios)';
+        select.appendChild(opt);
+        return;
+      }
+
+      const activeStation = getSelectedAlarmRadioStation();
+      stations.forEach((st) => {
+        const opt = document.createElement('option');
+        opt.value = st.url;
+        opt.textContent = st.name;
+        if (activeStation && activeStation.url === st.url) {
+          opt.selected = true;
+        }
+        select.appendChild(opt);
+      });
+
+      if (!STATE.settings.alarmRadioStation && stations[0]) {
+        STATE.settings.alarmRadioStation = stations[0];
+        saveSettings();
+      }
+    }
+
     function triggerAlarm(alarm) {
+      clearTimeout(STATE.radioAlarmFallbackTimer);
       STATE.ringingAlarmId = alarm.id;
       document.getElementById('ringing-time').textContent = alarm.time;
       document.getElementById('ringing-label').textContent = alarm.label || 'Despertador';
+
+      const radioInfoEl = document.getElementById('ringing-radio-info');
+      const keepRadioBtn = document.getElementById('btn-keep-radio-playing');
 
       const overlay = document.getElementById('alarm-ringing-overlay');
       overlay.classList.remove('hidden');
       overlay.classList.add('flex');
 
-      startAlarmSoundLoop();
+      const isDirectRadio = STATE.settings.soundType === 'radio';
+      const wakeStation = isDirectRadio ? getSelectedAlarmRadioStation() : null;
+      const afterRadioStation = (!isDirectRadio && STATE.settings.radioAfterAlarm) ? getSelectedAlarmRadioStation() : null;
+
+      if (isDirectRadio && wakeStation && wakeStation.url) {
+        radioInfoEl.textContent = `📻 Sintonizando: ${wakeStation.name}`;
+        radioInfoEl.classList.remove('hidden');
+        keepRadioBtn.textContent = '📻 Desligar alarme e manter rádio tocando';
+        keepRadioBtn.classList.remove('hidden');
+
+        initRadioAudio();
+        applyRadioVolume(parseFloat(STATE.settings.volume) || 1.2);
+        playRadioStation(wakeStation);
+
+        // Proteção de reserva caso o stream demore mais de 9s para conectar
+        STATE.radioAlarmFallbackTimer = setTimeout(() => {
+          const activeEl = getActiveRadioElement();
+          if (STATE.ringingAlarmId === alarm.id && (!STATE.radioPlaying || !activeEl || activeEl.paused)) {
+            radioInfoEl.textContent = `⚠️ Sinal indisponível (${wakeStation.name}) • Toque reserva ativo`;
+            startAlarmSoundLoop();
+          }
+        }, 9000);
+      } else {
+        if (STATE.radioPlaying) {
+          pauseRadio();
+        }
+        if (isDirectRadio) {
+          radioInfoEl.textContent = '⚠️ Nenhuma rádio predefinida • Tocando melodia';
+          radioInfoEl.classList.remove('hidden');
+          keepRadioBtn.classList.add('hidden');
+        } else if (afterRadioStation && afterRadioStation.url) {
+          // Pré-inicializa o motor de rádio para iniciar automaticamente ao fim da duração
+          initRadioAudio();
+          radioInfoEl.textContent = `📻 Ao terminar, abrirá: ${afterRadioStation.name}`;
+          radioInfoEl.classList.remove('hidden');
+          keepRadioBtn.textContent = '📻 Desligar alarme e abrir rádio agora';
+          keepRadioBtn.classList.remove('hidden');
+        } else {
+          radioInfoEl.classList.add('hidden');
+          keepRadioBtn.classList.add('hidden');
+        }
+        startAlarmSoundLoop();
+      }
 
       clearTimeout(STATE.alarmAutoStopTimer);
       clearInterval(STATE.alarmCountdownInterval);
@@ -1047,7 +1427,9 @@
         const updateCountdownText = () => {
           const mins = Math.floor(remainingSec / 60);
           const secs = String(remainingSec % 60).padStart(2, '0');
-          autoStopEl.textContent = `Silencia automaticamente em ${mins}:${secs}`;
+          autoStopEl.textContent = (afterRadioStation && afterRadioStation.url)
+            ? `Abre a rádio em ${mins}:${secs}`
+            : `Silencia automaticamente em ${mins}:${secs}`;
         };
         updateCountdownText();
 
@@ -1057,11 +1439,17 @@
         }, 1000);
 
         STATE.alarmAutoStopTimer = setTimeout(() => {
-          dismissRingingAlarm();
-          showToast('Alarme silenciado automaticamente.');
+          if (afterRadioStation && afterRadioStation.url) {
+            dismissRingingAlarm(true, afterRadioStation);
+          } else {
+            dismissRingingAlarm(false);
+            showToast('Alarme silenciado automaticamente.');
+          }
         }, durationMins * 60 * 1000);
       } else {
-        autoStopEl.textContent = 'Toque contínuo até desligar';
+        autoStopEl.textContent = (afterRadioStation && afterRadioStation.url)
+          ? 'Toque contínuo • Escolha uma duração ou toque abaixo para ir à rádio'
+          : 'Toque contínuo até desligar';
       }
 
       if (alarm.days.length === 0) {
@@ -1070,13 +1458,38 @@
       }
     }
 
-    function dismissRingingAlarm() {
+    function dismissRingingAlarm(keepRadio = false, startStationAfter = null) {
       stopAlarmSoundLoop();
       clearTimeout(STATE.alarmAutoStopTimer);
       clearInterval(STATE.alarmCountdownInterval);
+      clearTimeout(STATE.radioAlarmFallbackTimer);
       STATE.alarmAutoStopTimer = null;
       STATE.alarmCountdownInterval = null;
+      STATE.radioAlarmFallbackTimer = null;
       STATE.ringingAlarmId = null;
+
+      if (startStationAfter && startStationAfter.url) {
+        initRadioAudio();
+        applyRadioVolume(STATE.settings.radioVolume !== undefined ? STATE.settings.radioVolume : 1.0);
+        playRadioStation(startStationAfter);
+        showToast(`Alarme encerrado. Sintonizando: ${startStationAfter.name}`);
+      } else if (keepRadio) {
+        if (STATE.radioPlaying) {
+          applyRadioVolume(STATE.settings.radioVolume !== undefined ? STATE.settings.radioVolume : 1.0);
+          showToast('Alarme desligado. Rádio continua tocando.');
+        } else if (STATE.settings.radioAfterAlarm) {
+          const st = getSelectedAlarmRadioStation();
+          if (st && st.url) {
+            initRadioAudio();
+            applyRadioVolume(STATE.settings.radioVolume !== undefined ? STATE.settings.radioVolume : 1.0);
+            playRadioStation(st);
+            showToast(`Alarme desligado. Sintonizando: ${st.name}`);
+          }
+        }
+      } else if (STATE.radioPlaying) {
+        pauseRadio();
+      }
+
       const overlay = document.getElementById('alarm-ringing-overlay');
       overlay.classList.add('hidden');
       overlay.classList.remove('flex');
@@ -1085,7 +1498,7 @@
     function snoozeRingingAlarm() {
       const ringingId = STATE.ringingAlarmId;
       const original = STATE.alarms.find(a => a.id === ringingId);
-      dismissRingingAlarm();
+      dismissRingingAlarm(false);
 
       const snoozeDate = new Date(Date.now() + 5 * 60 * 1000);
       const snoozeTime = `${String(snoozeDate.getHours()).padStart(2, '0')}:${String(snoozeDate.getMinutes()).padStart(2, '0')}`;
@@ -1103,6 +1516,7 @@
 
     function renderAlarms() {
       const list = document.getElementById('alarms-list');
+      if (!list) return;
       if (STATE.alarms.length === 0) {
         list.innerHTML = '<p class="text-xs text-zinc-500 text-center py-6">Nenhum alarme cadastrado.</p>';
         return;
@@ -1183,6 +1597,561 @@
     }
 
     // ============================================================================
+    // 4B. RÁDIO ONLINE AO VIVO (RADIO BROWSER API + EQ + VOLUME BOOST)
+    // ============================================================================
+    const FALLBACK_STATIONS = [
+      { name: 'Antena 1 Brasil', url: 'https://antenaone.crossradio.com.br/stream/1;', tags: 'adult contemporary, flashback', bitrate: 128, codec: 'MP3' },
+      { name: 'NovaBrasil FM', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/NOVABRASIL_SPAAC.aac', tags: 'mpb, brasil', bitrate: 64, codec: 'AAC+' },
+      { name: 'Alpha FM 101.7', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/ALPHAFMAAC.aac', tags: 'pop, rock, flashback', bitrate: 64, codec: 'AAC+' },
+      { name: 'Jovem Pan News', url: 'https://stream.zeno.fm/49f77688d5zuv', tags: 'notícias, brasil', bitrate: 128, codec: 'MP3' },
+      { name: 'Rádio Gaúcha Porto Alegre', url: 'https://liverdgaupoa.rbsdirect.com.br/primary/gaucha_rbs.sdp/playlist.m3u8', tags: 'notícias, rs, esporte', bitrate: 128, codec: 'AAC' }
+    ];
+
+    const EQ_PRESETS = {
+      balanced: { bass: 2.5, mid: 1.5, treble: 2.0, compThreshold: -18, compRatio: 4, label: 'Equilibrado HD' },
+      voice:    { bass: -3.0, mid: 5.5, treble: 2.5, compThreshold: -20, compRatio: 6, label: 'Voz / Notícias' },
+      music:    { bass: 5.5, mid: 0.5, treble: 4.0, compThreshold: -16, compRatio: 4, label: 'Música / Graves' },
+      loud:     { bass: 3.0, mid: 4.5, treble: 3.5, compThreshold: -24, compRatio: 10, label: 'Volume Máximo' }
+    };
+
+    function getActiveRadioElement() {
+      return STATE.radioActiveMode === 'cors' ? STATE.radioAudioCors : STATE.radioAudioDirect;
+    }
+
+    function applyRadioEqualizer(presetName) {
+      const preset = EQ_PRESETS[presetName] || EQ_PRESETS.balanced;
+      if (!STATE.audioCtx || !STATE.radioBassFilter) return;
+      const now = STATE.audioCtx.currentTime;
+      STATE.radioBassFilter.gain.setTargetAtTime(preset.bass, now, 0.05);
+      STATE.radioMidFilter.gain.setTargetAtTime(preset.mid, now, 0.05);
+      STATE.radioTrebleFilter.gain.setTargetAtTime(preset.treble, now, 0.05);
+      if (STATE.radioCompressor) {
+        STATE.radioCompressor.threshold.setTargetAtTime(preset.compThreshold, now, 0.05);
+        STATE.radioCompressor.ratio.setTargetAtTime(preset.compRatio, now, 0.05);
+      }
+      updateAudioModeBadge();
+    }
+
+    function applyRadioVolume(vol) {
+      const clamped = Math.max(0, Math.min(2.0, parseFloat(vol)));
+      if (STATE.radioGainNode && STATE.audioCtx) {
+        STATE.radioGainNode.gain.setTargetAtTime(clamped, STATE.audioCtx.currentTime, 0.03);
+      }
+      if (STATE.radioAudioDirect) {
+        STATE.radioAudioDirect.volume = Math.min(1, clamped);
+      }
+      if (STATE.radioAudioCors) {
+        STATE.radioAudioCors.volume = 1.0;
+      }
+      updateAudioModeBadge();
+    }
+
+    function updateAudioModeBadge() {
+      const badge = document.getElementById('radio-audio-mode');
+      if (!badge) return;
+      const volPct = Math.round((STATE.settings.radioVolume !== undefined ? STATE.settings.radioVolume : 1.0) * 100);
+      const eqInfo = EQ_PRESETS[STATE.settings.radioEq] || EQ_PRESETS.balanced;
+
+      if (!STATE.currentRadio) {
+        badge.textContent = `Motor HD ativo (${eqInfo.label} • Volume até 200%)`;
+        badge.className = 'text-[10px] text-zinc-500';
+      } else if (STATE.radioActiveMode === 'cors') {
+        badge.textContent = `✨ Áudio Aprimorado Ativo: ${eqInfo.label}${volPct > 100 ? ` • Boost ${volPct}%` : ''}`;
+        badge.className = 'text-[10px] text-emerald-400/90';
+      } else {
+        badge.textContent = volPct > 100
+          ? 'Áudio Direto da emissora (servidor limita boost acima de 100%)'
+          : 'Áudio Direto da emissora (compatibilidade automática)';
+        badge.className = 'text-[10px] text-zinc-500';
+      }
+    }
+
+    function saveRadioFavorites() {
+      localStorage.setItem('amoled_radio_favs', JSON.stringify(STATE.radioFavorites));
+      document.getElementById('radio-fav-count').textContent = STATE.radioFavorites.length;
+    }
+
+    function isStationFavorite(station) {
+      if (!station) return false;
+      return STATE.radioFavorites.some(f => f.url === station.url);
+    }
+
+    function toggleFavoriteStation(station) {
+      if (!station) return;
+      if (isStationFavorite(station)) {
+        STATE.radioFavorites = STATE.radioFavorites.filter(f => f.url !== station.url);
+        showToast(`Removida dos favoritos: ${station.name}`);
+      } else {
+        STATE.radioFavorites.unshift({
+          name: station.name,
+          url: station.url,
+          tags: station.tags || '',
+          bitrate: station.bitrate || 0,
+          codec: station.codec || ''
+        });
+        showToast(`Salva nos favoritos: ${station.name}`);
+      }
+      saveRadioFavorites();
+      updateRadioUI();
+      if (STATE.activeRadioTab === 'favorites') {
+        renderRadioStations(STATE.radioFavorites);
+      } else {
+        renderRadioStations(STATE.radioStations);
+      }
+    }
+
+    function updateRadioUI(statusText = null) {
+      const mainPill = document.getElementById('main-radio-pill');
+      const mainDot = document.getElementById('main-radio-dot');
+      const mainText = document.getElementById('main-radio-text');
+      const mainQuickBtn = document.getElementById('btn-main-radio-quick');
+      const menuBadge = document.getElementById('menu-radio-badge');
+
+      const playerDot = document.getElementById('radio-player-dot');
+      const playerTitle = document.getElementById('radio-player-title');
+      const playerStatus = document.getElementById('radio-player-status');
+      const toggleBtn = document.getElementById('btn-radio-toggle');
+      const favCurBtn = document.getElementById('btn-radio-fav-current');
+
+      document.getElementById('radio-fav-count').textContent = STATE.radioFavorites.length;
+
+      if (!STATE.currentRadio) {
+        mainDot.className = 'w-2 h-2 rounded-full bg-zinc-700';
+        mainText.textContent = 'Rádio';
+        mainQuickBtn.classList.add('hidden');
+        menuBadge.textContent = 'Sintonizar';
+        menuBadge.className = 'text-xs font-medium text-zinc-500 truncate max-w-[120px]';
+
+        playerDot.className = 'w-2 h-2 rounded-full bg-zinc-700 flex-shrink-0';
+        playerTitle.textContent = 'Nenhuma rádio selecionada';
+        playerStatus.textContent = statusText || 'Escolha uma emissora abaixo para ouvir';
+        toggleBtn.textContent = '▶';
+        favCurBtn.textContent = '☆';
+        return;
+      }
+
+      playerTitle.textContent = STATE.currentRadio.name;
+      mainText.textContent = STATE.currentRadio.name;
+      mainQuickBtn.classList.remove('hidden');
+
+      const isFav = isStationFavorite(STATE.currentRadio);
+      favCurBtn.textContent = isFav ? '★' : '☆';
+      favCurBtn.className = isFav
+        ? 'p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-400 transition'
+        : 'p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-amber-400 transition';
+
+      if (STATE.radioPlaying) {
+        mainDot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+        mainPill.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950 border border-sky-500/40 text-xs sm:text-sm text-gray-200 cursor-pointer hover:border-sky-400 transition';
+        mainQuickBtn.textContent = '⏸';
+        menuBadge.textContent = `▶ ${STATE.currentRadio.name}`;
+        menuBadge.className = 'text-xs font-medium text-sky-400 truncate max-w-[130px]';
+
+        playerDot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse flex-shrink-0';
+        playerStatus.textContent = statusText || 'Ao vivo';
+        toggleBtn.textContent = '⏸';
+      } else {
+        mainDot.className = 'w-2 h-2 rounded-full bg-zinc-600';
+        mainPill.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-950 border border-zinc-900 text-xs sm:text-sm text-zinc-400 cursor-pointer hover:border-zinc-700 transition';
+        mainQuickBtn.textContent = '▶';
+        menuBadge.textContent = STATE.currentRadio.name;
+        menuBadge.className = 'text-xs font-medium text-zinc-400 truncate max-w-[130px]';
+
+        playerDot.className = 'w-2 h-2 rounded-full bg-zinc-600 flex-shrink-0';
+        playerStatus.textContent = statusText || 'Pausado';
+        toggleBtn.textContent = '▶';
+      }
+      updateAudioModeBadge();
+    }
+
+    function setupRadioAudioGraph(audioEl) {
+      if (STATE.radioSourceNode) return;
+      try {
+        ensureAudioContext();
+        const ctx = STATE.audioCtx;
+        const source = ctx.createMediaElementSource(audioEl);
+
+        // Equalizador de 3 bandas otimizado para alto-falantes compactos + compressor de volume
+        const bass = ctx.createBiquadFilter();
+        bass.type = 'lowshelf';
+        bass.frequency.value = 140;
+
+        const mid = ctx.createBiquadFilter();
+        mid.type = 'peaking';
+        mid.frequency.value = 1600;
+        mid.Q.value = 1.0;
+
+        const treble = ctx.createBiquadFilter();
+        treble.type = 'highshelf';
+        treble.frequency.value = 4800;
+
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -18;
+        comp.knee.value = 14;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.005;
+        comp.release.value = 0.18;
+
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = STATE.settings.radioVolume !== undefined ? STATE.settings.radioVolume : 1.0;
+
+        source.connect(bass);
+        bass.connect(mid);
+        mid.connect(treble);
+        treble.connect(comp);
+        comp.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        STATE.radioSourceNode = source;
+        STATE.radioBassFilter = bass;
+        STATE.radioMidFilter = mid;
+        STATE.radioTrebleFilter = treble;
+        STATE.radioCompressor = comp;
+        STATE.radioGainNode = gainNode;
+
+        applyRadioEqualizer(STATE.settings.radioEq || 'balanced');
+      } catch (_) {}
+    }
+
+    function initRadioAudio() {
+      if (STATE.radioAudioCors && STATE.radioAudioDirect) return;
+
+      const bindSharedEvents = (audio, mode) => {
+        audio.addEventListener('playing', () => {
+          if (STATE.radioActiveMode !== mode) return;
+          STATE.radioPlaying = true;
+          const qualityText = STATE.currentRadio && STATE.currentRadio.bitrate
+            ? `Ao vivo • ${STATE.currentRadio.bitrate} kbps${STATE.currentRadio.codec ? ' ' + STATE.currentRadio.codec : ''}`
+            : 'Ao vivo';
+          updateRadioUI(qualityText);
+          if ('mediaSession' in navigator && STATE.currentRadio) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: STATE.currentRadio.name,
+              artist: 'Rádio Online • Estação AMOLED'
+            });
+          }
+        });
+
+        audio.addEventListener('waiting', () => {
+          if (STATE.radioActiveMode === mode && STATE.radioPlaying) {
+            updateRadioUI('Carregando áudio...');
+          }
+        });
+
+        audio.addEventListener('pause', () => {
+          if (STATE.radioActiveMode !== mode) return;
+          STATE.radioPlaying = false;
+          updateRadioUI('Pausado');
+        });
+      };
+
+      // Player 1: Modo CORS com Equalizador, Compressor e Volume Boost até 200%
+      const audioCors = new Audio();
+      audioCors.crossOrigin = 'anonymous';
+      audioCors.preload = 'none';
+      bindSharedEvents(audioCors, 'cors');
+      audioCors.addEventListener('error', () => {
+        if (STATE.radioActiveMode !== 'cors' || !STATE.currentRadio) return;
+        // Fallback transparente para reprodução direta caso o servidor da rádio não permita CORS
+        const attemptId = STATE.radioPlayAttemptId;
+        playRadioDirectFallback(STATE.currentRadio, attemptId);
+      });
+
+      // Player 2: Modo Direto (garante compatibilidade com 100% das emissoras sem cabeçalho CORS)
+      const audioDirect = new Audio();
+      audioDirect.preload = 'none';
+      audioDirect.volume = Math.min(1, STATE.settings.radioVolume !== undefined ? STATE.settings.radioVolume : 1.0);
+      bindSharedEvents(audioDirect, 'direct');
+      audioDirect.addEventListener('error', () => {
+        if (STATE.radioActiveMode !== 'direct') return;
+        STATE.radioPlaying = false;
+        updateRadioUI('Sinal indisponível • Tente outra rádio');
+        if (STATE.ringingAlarmId) {
+          clearTimeout(STATE.radioAlarmFallbackTimer);
+          const radioInfoEl = document.getElementById('ringing-radio-info');
+          if (radioInfoEl) {
+            radioInfoEl.textContent = '⚠️ Falha no sinal da rádio • Tocando melodia reserva';
+          }
+          startAlarmSoundLoop();
+        } else {
+          showToast('Erro ao conectar nesta emissora. Tente outra.');
+        }
+      });
+
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.setActionHandler('play', () => playRadioStation(STATE.currentRadio));
+          navigator.mediaSession.setActionHandler('pause', () => pauseRadio());
+        } catch (_) {}
+      }
+
+      STATE.radioAudioCors = audioCors;
+      STATE.radioAudioDirect = audioDirect;
+    }
+
+    function playRadioDirectFallback(station, attemptId) {
+      if (attemptId !== STATE.radioPlayAttemptId || !station || !station.url) return;
+      if (STATE.radioAudioCors) {
+        STATE.radioAudioCors.pause();
+        STATE.radioAudioCors.removeAttribute('src');
+        STATE.radioAudioCors.load();
+      }
+      STATE.radioActiveMode = 'direct';
+      STATE.radioAudioDirect.src = station.url;
+      applyRadioVolume(STATE.ringingAlarmId ? (parseFloat(STATE.settings.volume) || 1.2) : (STATE.settings.radioVolume !== undefined ? STATE.settings.radioVolume : 1.0));
+      updateRadioUI('Conectando (Áudio Direto)...');
+
+      const playPromise = STATE.radioAudioDirect.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          if (attemptId !== STATE.radioPlayAttemptId) return;
+          STATE.radioPlaying = false;
+          updateRadioUI('Toque em ▶ para iniciar o áudio');
+        });
+      }
+    }
+
+    function playRadioStation(station) {
+      if (!station || !station.url) return;
+      initRadioAudio();
+      ensureAudioContext();
+      setupRadioAudioGraph(STATE.radioAudioCors);
+
+      STATE.radioPlayAttemptId += 1;
+      const attemptId = STATE.radioPlayAttemptId;
+
+      // Interrompe qualquer reprodução anterior antes de trocar a estação
+      STATE.radioAudioCors.pause();
+      STATE.radioAudioDirect.pause();
+
+      STATE.currentRadio = {
+        name: station.name,
+        url: station.url,
+        tags: station.tags || '',
+        bitrate: station.bitrate || 0,
+        codec: station.codec || ''
+      };
+      localStorage.setItem('amoled_current_radio', JSON.stringify(STATE.currentRadio));
+      populateAlarmRadioSelect();
+
+      STATE.radioActiveMode = 'cors';
+      STATE.radioAudioCors.src = station.url;
+      applyRadioVolume(STATE.ringingAlarmId ? (parseFloat(STATE.settings.volume) || 1.2) : (STATE.settings.radioVolume !== undefined ? STATE.settings.radioVolume : 1.0));
+      updateRadioUI('Conectando em áudio HD...');
+
+      const playPromise = STATE.radioAudioCors.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => {
+          if (attemptId !== STATE.radioPlayAttemptId) return;
+          if (err && err.name === 'NotAllowedError') {
+            STATE.radioPlaying = false;
+            updateRadioUI('Toque em ▶ para iniciar o áudio');
+          } else {
+            playRadioDirectFallback(station, attemptId);
+          }
+        });
+      }
+
+      if (STATE.activeRadioTab === 'favorites') {
+        renderRadioStations(STATE.radioFavorites);
+      } else {
+        renderRadioStations(STATE.radioStations);
+      }
+    }
+
+    function pauseRadio() {
+      STATE.radioPlayAttemptId += 1;
+      if (STATE.radioAudioCors) STATE.radioAudioCors.pause();
+      if (STATE.radioAudioDirect) STATE.radioAudioDirect.pause();
+      STATE.radioPlaying = false;
+      updateRadioUI('Pausado');
+      if (STATE.activeRadioTab === 'favorites') {
+        renderRadioStations(STATE.radioFavorites);
+      } else {
+        renderRadioStations(STATE.radioStations);
+      }
+    }
+
+    function renderRadioStations(stations) {
+      const list = document.getElementById('radio-stations-list');
+      if (!list) return;
+
+      if (!stations || stations.length === 0) {
+        list.innerHTML = '<p class="text-xs text-zinc-500 text-center py-6">Nenhuma emissora encontrada nesta categoria.</p>';
+        return;
+      }
+
+      list.innerHTML = '';
+      stations.forEach((st) => {
+        const isCurrent = STATE.currentRadio && STATE.currentRadio.url === st.url;
+        const isFav = isStationFavorite(st);
+        const qualityBadge = st.bitrate
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-clock ${st.bitrate >= 128 ? 'text-emerald-400' : 'text-zinc-400'}">${st.bitrate}k${st.codec ? ' ' + st.codec : ''}</span>`
+          : '';
+
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border transition ${isCurrent ? 'bg-sky-500/10 border-sky-500/40' : 'bg-black hover:bg-zinc-900 border-zinc-900'}`;
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'flex items-center gap-3 flex-1 min-w-0 text-left';
+        playBtn.innerHTML = `
+          <span class="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-xs font-bold ${isCurrent && STATE.radioPlaying ? 'bg-sky-400 text-black' : 'bg-zinc-900 text-sky-400'}">
+            ${isCurrent && STATE.radioPlaying ? '❚❚' : '▶'}
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center">
+              <p class="text-xs sm:text-sm font-medium text-gray-100 truncate">${st.name}</p>
+              ${qualityBadge}
+            </div>
+            <p class="text-[11px] text-zinc-500 truncate">${st.tags || 'Rádio Online Brasil'}</p>
+          </div>
+        `;
+        playBtn.addEventListener('click', () => {
+          if (isCurrent && STATE.radioPlaying) {
+            pauseRadio();
+          } else {
+            playRadioStation(st);
+          }
+        });
+
+        const favBtn = document.createElement('button');
+        favBtn.type = 'button';
+        favBtn.title = isFav ? 'Remover dos favoritos' : 'Salvar nos favoritos';
+        favBtn.className = `p-2 rounded-xl text-sm flex-shrink-0 transition ${isFav ? 'text-amber-400' : 'text-zinc-600 hover:text-amber-400'}`;
+        favBtn.textContent = isFav ? '★' : '☆';
+        favBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleFavoriteStation(st);
+          populateAlarmRadioSelect();
+        });
+
+        row.appendChild(playBtn);
+        row.appendChild(favBtn);
+        list.appendChild(row);
+      });
+    }
+
+    async function fetchRadioStations(queryParams) {
+      const list = document.getElementById('radio-stations-list');
+      if (list) {
+        list.innerHTML = '<p class="text-xs text-zinc-400 text-center py-6">Sintonizando emissoras em alta qualidade...</p>';
+      }
+
+      const mirrors = [
+        'https://de1.api.radio-browser.info',
+        'https://at1.api.radio-browser.info',
+        'https://nl1.api.radio-browser.info'
+      ];
+
+      for (const base of mirrors) {
+        try {
+          const url = `${base}/json/stations/search?${queryParams}&limit=45&order=clickcount&reverse=true&hidebroken=true`;
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const raw = await res.json();
+
+          // Deduplica mantendo sempre o stream de maior qualidade sonora (bitrate + eficiência de codec)
+          const bestByName = new Map();
+          raw.forEach((item) => {
+            const streamUrl = item.url_resolved || item.url;
+            const cleanName = (item.name || '').trim();
+            if (!streamUrl || !cleanName) return;
+
+            const codec = (item.codec || '').toUpperCase().slice(0, 4);
+            const bitrate = parseInt(item.bitrate, 10) || 0;
+            const qualityScore = bitrate + (codec.includes('AAC') ? 48 : 0);
+            const key = cleanName.toLowerCase();
+
+            const existing = bestByName.get(key);
+            if (!existing || qualityScore > existing.qualityScore) {
+              bestByName.set(key, {
+                name: cleanName,
+                url: streamUrl,
+                tags: item.tags ? item.tags.split(',').slice(0, 3).join(', ') : (item.state || 'Brasil'),
+                bitrate,
+                codec,
+                qualityScore
+              });
+            }
+          });
+
+          const cleaned = Array.from(bestByName.values()).slice(0, 25);
+          if (cleaned.length > 0) {
+            STATE.radioStations = cleaned;
+            renderRadioStations(cleaned);
+            return;
+          }
+        } catch (_) {
+          // Tenta o próximo servidor espelho
+        }
+      }
+
+      STATE.radioStations = FALLBACK_STATIONS;
+      renderRadioStations(FALLBACK_STATIONS);
+    }
+
+    function loadRadioPreset(preset) {
+      STATE.activeRadioTab = preset;
+      document.querySelectorAll('.radio-tab-btn').forEach((btn) => {
+        if (btn.getAttribute('data-radio-preset') === preset) {
+          btn.className = 'radio-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-400 border border-sky-500/40 whitespace-nowrap';
+        } else {
+          btn.className = 'radio-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 whitespace-nowrap';
+        }
+      });
+
+      if (preset === 'favorites') {
+        renderRadioStations(STATE.radioFavorites);
+        return;
+      }
+
+      if (preset === 'rs') {
+        fetchRadioStations('countrycode=BR&state=Rio%20Grande%20do%20Sul');
+      } else if (preset === 'noticias') {
+        fetchRadioStations('countrycode=BR&tag=news');
+      } else if (preset === 'mpb') {
+        fetchRadioStations('countrycode=BR&tag=mpb');
+      } else {
+        fetchRadioStations('countrycode=BR');
+      }
+    }
+
+    function setRadioSleepTimer(minutes) {
+      clearTimeout(STATE.radioSleepTimer);
+      clearInterval(STATE.radioSleepCountdown);
+      const label = document.getElementById('radio-sleep-label');
+
+      if (!minutes || minutes <= 0) {
+        if (label) label.textContent = 'Desligar em:';
+        return;
+      }
+
+      let remainingSec = minutes * 60;
+      const updateSleepLabel = () => {
+        const m = Math.floor(remainingSec / 60);
+        const s = String(remainingSec % 60).padStart(2, '0');
+        if (label) label.textContent = `Desliga (${m}:${s}):`;
+      };
+      updateSleepLabel();
+
+      STATE.radioSleepCountdown = setInterval(() => {
+        remainingSec = Math.max(0, remainingSec - 1);
+        updateSleepLabel();
+      }, 1000);
+
+      STATE.radioSleepTimer = setTimeout(() => {
+        pauseRadio();
+        clearInterval(STATE.radioSleepCountdown);
+        document.getElementById('radio-sleep-select').value = '0';
+        if (label) label.textContent = 'Desligar em:';
+        showToast('Temporizador concluído: rádio desligada.');
+      }, minutes * 60 * 1000);
+
+      showToast(`Rádio desligará automaticamente em ${minutes} minutos.`);
+    }
+
+    // ============================================================================
     // 5. INICIALIZAÇÃO E LISTENERS DE EVENTOS
     // ============================================================================
     window.addEventListener('DOMContentLoaded', () => {
@@ -1202,14 +2171,24 @@
       document.getElementById('alarm-duration').value = String(
         STATE.settings.alarmDurationMinutes !== undefined ? STATE.settings.alarmDurationMinutes : 2
       );
-      document.getElementById('alarm-volume').value = STATE.settings.volume;
+      document.getElementById('toggle-radio-after-alarm').checked = !!STATE.settings.radioAfterAlarm;
+      const savedAlarmVol = STATE.settings.volume !== undefined ? STATE.settings.volume : 1.2;
+      document.getElementById('alarm-volume').value = savedAlarmVol;
+      document.getElementById('alarm-volume-label').textContent = `${Math.round(savedAlarmVol * 100)}%`;
+
+      const savedRadioVol = STATE.settings.radioVolume !== undefined ? STATE.settings.radioVolume : 1.0;
+      document.getElementById('radio-volume').value = savedRadioVol;
+      document.getElementById('radio-volume-label').textContent = `${Math.round(savedRadioVol * 100)}%`;
+      document.getElementById('radio-eq-preset').value = STATE.settings.radioEq || 'balanced';
       document.getElementById('select-update-interval').value = String(STATE.settings.updateIntervalMinutes || 15);
 
-      // 2. Inicia relógio em tempo real e renderiza alarmes
+      // 2. Inicia relógio em tempo real e renderiza alarmes e rádio
       updateClock();
       setInterval(updateClock, 1000);
       renderAlarms();
       updateNextAlarmIndicators();
+      populateAlarmRadioSelect();
+      updateRadioUI();
 
       // 3. Inicia Wake Lock se estiver ativado e reativa ao primeiro toque na tela
       if (STATE.settings.keepAwake !== false) {
@@ -1224,8 +2203,8 @@
         }
       });
 
-      // Qualquer toque inicial na página garante o desbloqueio do fluxo de vídeo no Android
       document.body.addEventListener('pointerdown', () => {
+        ensureAudioContext();
         if (STATE.settings.keepAwake && STATE.fallbackVideo && STATE.fallbackVideo.paused) {
           enableWakeLock(false);
         }
@@ -1251,12 +2230,36 @@
       });
       document.getElementById('btn-open-alarms').addEventListener('click', () => {
         ensureAudioContext();
+        populateAlarmRadioSelect();
         closeModal('modal-menu');
         openModal('modal-alarms');
       });
       document.getElementById('main-alarm-pill').addEventListener('click', () => {
         ensureAudioContext();
+        populateAlarmRadioSelect();
         openModal('modal-alarms');
+      });
+      document.getElementById('btn-open-radio').addEventListener('click', () => {
+        closeModal('modal-menu');
+        openModal('modal-radio');
+        if (STATE.radioStations.length === 0) {
+          loadRadioPreset(STATE.radioFavorites.length > 0 ? 'favorites' : 'popular');
+        }
+      });
+      document.getElementById('main-radio-pill').addEventListener('click', (e) => {
+        if (e.target.id === 'btn-main-radio-quick') return;
+        openModal('modal-radio');
+        if (STATE.radioStations.length === 0) {
+          loadRadioPreset(STATE.radioFavorites.length > 0 ? 'favorites' : 'popular');
+        }
+      });
+      document.getElementById('btn-main-radio-quick').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (STATE.radioPlaying) {
+          pauseRadio();
+        } else {
+          playRadioStation(STATE.currentRadio);
+        }
       });
       document.getElementById('btn-open-settings').addEventListener('click', () => {
         closeModal('modal-menu');
@@ -1344,14 +2347,79 @@
 
       document.getElementById('btn-test-sound').addEventListener('click', () => {
         ensureAudioContext();
-        playSingleAlarmCycle();
-        showToast('Reproduzindo toque de teste...');
+        if (STATE.settings.soundType === 'radio') {
+          const st = getSelectedAlarmRadioStation();
+          if (!st) {
+            showToast('Selecione ou favorite uma rádio primeiro.');
+            return;
+          }
+          if (STATE.radioPlaying && STATE.currentRadio && STATE.currentRadio.url === st.url) {
+            pauseRadio();
+            showToast('Teste de rádio pausado.');
+          } else {
+            initRadioAudio();
+            applyRadioVolume(parseFloat(STATE.settings.volume) || 1.2);
+            playRadioStation(st);
+            showToast(`Testando rádio: ${st.name}`);
+          }
+        } else {
+          playSingleAlarmCycle();
+          showToast('Reproduzindo toque de teste...');
+        }
       });
 
       document.getElementById('alarm-sound-type').addEventListener('change', (e) => {
         STATE.settings.soundType = e.target.value;
         saveSettings();
-        playSingleAlarmCycle();
+        populateAlarmRadioSelect();
+        if (e.target.value === 'radio') {
+          initRadioAudio();
+          const st = getSelectedAlarmRadioStation();
+          if (st) {
+            showToast(`Despertador sintonizará: ${st.name}`);
+          } else {
+            showToast('Clique em "+ Rádios" para escolher a estação.');
+          }
+        } else {
+          playSingleAlarmCycle();
+        }
+      });
+
+      document.getElementById('toggle-radio-after-alarm').addEventListener('change', (e) => {
+        STATE.settings.radioAfterAlarm = e.target.checked;
+        saveSettings();
+        populateAlarmRadioSelect();
+        if (e.target.checked) {
+          initRadioAudio();
+          const st = getSelectedAlarmRadioStation();
+          if (parseFloat(STATE.settings.alarmDurationMinutes) === 0) {
+            showToast('Escolha uma duração (ex: 30 seg ou 1 min) para a rádio abrir sozinha.');
+          } else if (st) {
+            showToast(`Ao terminar o alarme, abrirá: ${st.name}`);
+          } else {
+            showToast('Clique em "+ Rádios" para escolher a estação.');
+          }
+        } else {
+          showToast('Abertura automática da rádio desativada.');
+        }
+      });
+
+      document.getElementById('alarm-radio-station').addEventListener('change', (e) => {
+        const selectedUrl = e.target.value;
+        const found = getAvailableAlarmStations().find(s => s.url === selectedUrl);
+        if (found) {
+          STATE.settings.alarmRadioStation = found;
+          saveSettings();
+          showToast(`Estação do alarme: ${found.name}`);
+        }
+      });
+
+      document.getElementById('btn-alarm-pick-radio').addEventListener('click', () => {
+        closeModal('modal-alarms');
+        openModal('modal-radio');
+        if (STATE.radioStations.length === 0) {
+          loadRadioPreset(STATE.radioFavorites.length > 0 ? 'favorites' : 'popular');
+        }
       });
 
       document.getElementById('alarm-duration').addEventListener('change', (e) => {
@@ -1362,11 +2430,14 @@
       });
 
       document.getElementById('alarm-volume').addEventListener('input', (e) => {
-        STATE.settings.volume = parseFloat(e.target.value);
+        const vol = parseFloat(e.target.value);
+        STATE.settings.volume = vol;
+        document.getElementById('alarm-volume-label').textContent = `${Math.round(vol * 100)}%`;
         saveSettings();
       });
 
-      document.getElementById('btn-dismiss-alarm').addEventListener('click', dismissRingingAlarm);
+      document.getElementById('btn-dismiss-alarm').addEventListener('click', () => dismissRingingAlarm(false));
+      document.getElementById('btn-keep-radio-playing').addEventListener('click', () => dismissRingingAlarm(true));
       document.getElementById('btn-snooze-alarm').addEventListener('click', snoozeRingingAlarm);
 
       // 8. Eventos do Modal de Ajustes AMOLED
@@ -1406,6 +2477,88 @@
         }
         const label = mins === 60 ? '1 hora' : `${mins} minutos`;
         showToast(`Clima será atualizado a cada ${label}`);
+      });
+
+      // 9. Eventos do Modal de Rádio Online
+      document.getElementById('btn-radio-toggle').addEventListener('click', () => {
+        if (STATE.radioPlaying) {
+          pauseRadio();
+        } else if (STATE.currentRadio) {
+          playRadioStation(STATE.currentRadio);
+        } else {
+          showToast('Escolha uma rádio na lista abaixo.');
+        }
+      });
+
+      document.getElementById('btn-radio-fav-current').addEventListener('click', () => {
+        if (STATE.currentRadio) {
+          toggleFavoriteStation(STATE.currentRadio);
+          populateAlarmRadioSelect();
+        }
+      });
+
+      document.getElementById('btn-radio-set-alarm').addEventListener('click', () => {
+        if (!STATE.currentRadio) {
+          showToast('Sintonize uma rádio primeiro.');
+          return;
+        }
+        STATE.settings.alarmRadioStation = STATE.currentRadio;
+        if (STATE.settings.soundType !== 'radio' && STATE.settings.radioAfterAlarm) {
+          saveSettings();
+          populateAlarmRadioSelect();
+          showToast(`Rádio pós-alarme definida: ${STATE.currentRadio.name}`);
+        } else {
+          STATE.settings.soundType = 'radio';
+          saveSettings();
+          document.getElementById('alarm-sound-type').value = 'radio';
+          populateAlarmRadioSelect();
+          showToast(`Alarme programado para tocar: ${STATE.currentRadio.name}`);
+        }
+      });
+
+      document.getElementById('radio-volume').addEventListener('input', (e) => {
+        const vol = parseFloat(e.target.value);
+        STATE.settings.radioVolume = vol;
+        document.getElementById('radio-volume-label').textContent = `${Math.round(vol * 100)}%`;
+        saveSettings();
+        applyRadioVolume(vol);
+      });
+
+      document.getElementById('radio-eq-preset').addEventListener('change', (e) => {
+        STATE.settings.radioEq = e.target.value;
+        saveSettings();
+        applyRadioEqualizer(e.target.value);
+        const label = e.target.options[e.target.selectedIndex].text;
+        showToast(`Perfil de áudio: ${label}`);
+      });
+
+      document.getElementById('radio-sleep-select').addEventListener('change', (e) => {
+        setRadioSleepTimer(parseInt(e.target.value, 10) || 0);
+      });
+
+      document.getElementById('btn-search-radio').addEventListener('click', () => {
+        const q = document.getElementById('radio-search-input').value.trim();
+        if (!q) {
+          loadRadioPreset('popular');
+          return;
+        }
+        STATE.activeRadioTab = 'search';
+        document.querySelectorAll('.radio-tab-btn').forEach((btn) => {
+          btn.className = 'radio-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-900 text-zinc-400 border border-zinc-800 whitespace-nowrap';
+        });
+        fetchRadioStations(`name=${encodeURIComponent(q)}&countrycode=BR`);
+      });
+
+      document.getElementById('radio-search-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          document.getElementById('btn-search-radio').click();
+        }
+      });
+
+      document.querySelectorAll('.radio-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          loadRadioPreset(btn.getAttribute('data-radio-preset'));
+        });
       });
     });
   </script>
